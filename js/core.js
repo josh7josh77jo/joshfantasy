@@ -11,6 +11,12 @@ const plural=(n,w)=>n+' '+w+(n==1?'':'s');
 /* ---------- state ---------- */
 let SES=null,ME=null,ADM=false,PROFILES={},SITE=null,WEEKS=[],PL=[],PLX={},TOT={},BLG={};
 let MYL=[],OPENL=[],MSG='',LOADED=false;
+/* Load errors are never hidden: each loader records failures here and the page shows them in a banner,
+   so an empty list always means "really empty", never "the request failed". */
+const ERRS={};
+function noteErr(key,...res){const e=res.find(r=>r&&r.error);if(e){ERRS[key]=e.error.message||String(e.error);console.error('Load failed ('+key+'):',e.error)}else delete ERRS[key];return !e}
+function errBanner(){const k=Object.keys(ERRS);if(!k.length)return '';
+  return `<div class='errbar' role='alert'><b>Something didn't load.</b> Some of this page may be missing or out of date. Reload in a minute; if it keeps happening, tell the site admin.<small>${k.map(x=>esc(x)+': '+esc(ERRS[x])).join(' · ')}</small></div>`}
 let OFF=0;const NOW=()=>Date.now()+OFF;
 const uname=id=>(PROFILES[id]||{}).username||'someone';
 const pl=id=>PLX[id];
@@ -35,27 +41,28 @@ function pchip(p){if(!p)return `<span class='pname'>Unknown player</span>`;
 async function syncClock(){if(!sb)return;try{const t0=Date.now(),r=await sb.rpc('server_ms'),t1=Date.now();if(!r.error&&r.data)OFF=(+r.data)-(t0+t1)/2}catch(e){}}
 async function loadSession(){if(!sb)return;
   const r=await sb.auth.getSession(),s=r.data&&r.data.session;SES=s?{id:s.user.id}:null;
-  const p=await sb.from('profiles').select('id,username,is_admin,kicked');if(!p.error){PROFILES={};(p.data||[]).forEach(x=>PROFILES[x.id]=x)}
+  const p=await sb.from('profiles').select('id,username,is_admin,kicked');if(noteErr('accounts',p)){PROFILES={};(p.data||[]).forEach(x=>PROFILES[x.id]=x)}
   ME=SES&&PROFILES[SES.id]&&!PROFILES[SES.id].kicked?PROFILES[SES.id]:null;ADM=!!(ME&&ME.is_admin);
   if(SES&&!ME&&PROFILES[SES.id]&&PROFILES[SES.id].kicked){await sb.auth.signOut();SES=null}}
 async function loadSite(){if(!sb)return;
   const [s,p,t]=await Promise.all([sb.from('site_state').select('*').eq('id',1).maybeSingle(),
     sb.from('bhl_players').select('id,name,goalie,pos,team,active,last_gp,last_pts,last_line').order('last_pts',{ascending:false}),
     sb.from('player_totals').select('*')]);
+  noteErr('season',s,p,t);
   if(!s.error)SITE=s.data;
   if(!p.error){PL=p.data||[];PLX={};PL.forEach(x=>{x.last_pts=+x.last_pts;PLX[x.id]=x})}
   if(!t.error){TOT={};(t.data||[]).forEach(x=>{if(!SITE||x.season_num==SITE.season_num)TOT[x.player_id]={gp:x.gp,pts:+x.pts}})}
-  if(SITE){const w=await sb.from('bhl_weeks').select('*').eq('season_num',SITE.season_num).order('week');if(!w.error)WEEKS=w.data||[]}}
+  if(SITE){const w=await sb.from('bhl_weeks').select('*').eq('season_num',SITE.season_num).order('week');if(noteErr('schedule',w))WEEKS=w.data||[]}}
 async function loadLogos(){try{const d=await fetch(STORE+'list.json?m='+Math.floor(Date.now()/36e5)).then(r=>r.json());BLG={};
   Object.entries(d.current||{}).forEach(([c,f])=>BLG[c]=STORE+f);window.LLIST=d.logos||[]}catch(e){}}
 async function loadMine(){if(!sb)return;
   const o=await sb.from('leagues').select('*,teams!teams_league_id_fkey(count)').eq('visibility','open').eq('status','setup').order('created_at',{ascending:false}).limit(50);
-  if(!o.error)OPENL=o.data||[];
-  if(!ME){MYL=[];return}
-  const t=await sb.from('teams').select('id,league_id,name,logo').eq('user_id',ME.id);if(t.error)return;
+  if(noteErr('open leagues',o))OPENL=o.data||[];
+  if(!ME){MYL=[];delete ERRS['your leagues'];return}
+  const t=await sb.from('teams').select('id,league_id,name,logo').eq('user_id',ME.id);if(!noteErr('your leagues',t))return;
   const ids=(t.data||[]).map(x=>x.league_id);if(!ids.length){MYL=[];return}
   const l=await sb.from('leagues').select('*,teams!teams_league_id_fkey(count)').in('id',ids);
-  if(!l.error)MYL=(l.data||[]).map(x=>({...x,mine:t.data.find(y=>y.league_id==x.id)})).sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at))}
+  if(noteErr('your leagues',l))MYL=(l.data||[]).map(x=>({...x,mine:t.data.find(y=>y.league_id==x.id)})).sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at))}
 async function refreshAll(){await loadSession();await Promise.all([loadSite(),loadMine()]);LOADED=true;soft()}
 
 /* ---------- rendering ---------- */
@@ -77,7 +84,7 @@ function view(){const r=ROUTE;
   if(r.page=='league')return leaguePage();
   return ({home,leagues:leaguesPage,create:createPage,find:findPage,join:joinPage,games:gamesPage,bid:()=>bidPage()+posMenu(),players:poolPage,account:accountPage}[r.page]||home)()}
 function render(){ROUTE=parse();if(typeof syncMe=='function')syncMe();const a=document.activeElement,id=a&&a.id,ss=a&&a.selectionStart,se=a&&a.selectionEnd;
-  $('#nav').innerHTML=navHtml();topHtml();$('#view').innerHTML=view();
+  $('#nav').innerHTML=navHtml();topHtml();$('#view').innerHTML=errBanner()+view();
   if(id){const n=document.getElementById(id);if(n&&n!==document.body){n.focus();try{if(ss!=null)n.setSelectionRange(ss,se)}catch(e){}}}}
 /* re-render unless the person is typing in a field */
 function soft(){const el=document.activeElement;if(el&&el.closest&&el.closest('#view')&&/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)&&el.type!='checkbox'&&el.type!='radio')return;render()}
@@ -101,13 +108,13 @@ const IC={lg:`<svg viewBox='0 0 24 24'><path d='M8 21h8M12 17v4M7 4h10v5a5 5 0 0
 function leagueCard(l){const n=l.teams&&l.teams[0]?l.teams[0].count:0,st={setup:l.draft_at?'Draft '+when(l.draft_at):'Signing up · draft time not set',drafting:'Drafting now',season:'Season in progress',done:'Finished'}[l.status];
   return `<a class='lcard st-${l.status}' href='#/l/${l.id}/${l.status=='drafting'?'draft':'home'}'><div class='lch'>${avatar(l.name,null,'b')}<div><b>${esc(l.name)}</b><small>${l.visibility=='open'?'Open':'Private'} · ${l.draft_type=='auction'?'Auction':'Snake'} draft · ${n}/${l.max_teams} teams</small></div></div><div class='lcs'><span class='pbadge ${l.status=='drafting'?'':'out'}'>${esc(st)}</span>${l.mine?`<span class='note'>Your team: ${esc(l.mine.name)}</span>`:''}</div></a>`}
 function home(){
-  const mine=ME?(MYL.length?`<div class='lgrid2'>${MYL.map(leagueCard).join('')}</div>`:`<div class='empty'>You're not in a league yet. Create one for your friends, or join an open one.</div>`):needLogin('create or join leagues');
+  const mine=ME?(ERRS['your leagues']?`<div class='empty'>Your leagues couldn't be loaded right now. Reload the page in a minute.</div>`:MYL.length?`<div class='lgrid2'>${MYL.map(leagueCard).join('')}</div>`:`<div class='empty'>You're not in a league yet. Create one for your friends, or join an open one.</div>`):needLogin('create or join leagues');
   const open=OPENL.filter(l=>l.teams[0].count<l.max_teams&&!MYL.some(m=>m.id==l.id)).slice(0,4);
   return seasonCard()+`<div class='tiles' role='navigation' aria-label='Main menu'>${tile('#/create','Create a league','Private for friends or open to everyone. Snake or auction draft.',IC.plus,'hi')}${tile('#/find','Join a league','Use an invite code or pick an open league.',IC.find)}${tile('#/leagues','My leagues',ME?plural(MYL.length,'league'):'Log in to see your leagues',IC.lg)}${tile('#/games','Minigames','Bid Battle: bid on BHL players and build the best team.',IC.game)}${tile('#/players','Player pool','Every BHL player you can draft, with last season’s stats.',IC.ppl)}${tile('#/account',ME?'Account':'Log in',ME?'Signed in as '+esc(ME.username):'Log in or create an account',IC.acct)}</div>`
   +`<div class='shead'><div><h2>My leagues</h2></div>${ME?`<a class='btn' href='#/create'>New league</a>`:''}</div>${mine}`
   +(open.length?`<div class='shead'><div><h2>Open leagues</h2><p class='note'>Anyone can join these before their draft.</p></div><a class='btn' href='#/find'>See all</a></div><div class='lgrid2'>${open.map(leagueCard).join('')}</div>`:'')}
 function leaguesPage(){return `<div class='shead'><div><h2>My leagues</h2><p class='note'>Leagues you created or joined.</p></div><div class='tools'><a class='btn primary' href='#/create'>Create a league</a><a class='btn' href='#/find'>Join a league</a></div></div>`+msgHtml()
-  +(ME?(MYL.length?`<div class='lgrid2'>${MYL.map(leagueCard).join('')}</div>`:`<div class='empty'>You're not in a league yet.</div>`):needLogin('see your leagues'))}
+  +(ME?(ERRS['your leagues']?`<div class='empty'>Your leagues couldn't be loaded right now. Reload the page in a minute.</div>`:MYL.length?`<div class='lgrid2'>${MYL.map(leagueCard).join('')}</div>`:`<div class='empty'>You're not in a league yet.</div>`):needLogin('see your leagues'))}
 
 /* ---------- create / find / join ---------- */
 const opts=(list,cur)=>list.map(([v,l])=>`<option value='${v}' ${String(v)==String(cur)?'selected':''}>${l}</option>`).join('');

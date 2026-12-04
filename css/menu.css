@@ -114,3 +114,6 @@ a.lcard:hover{border-color:var(--line-strong);background:rgba(255,255,255,.04)}
 .lopt{display:grid;justify-items:center;gap:6px;padding:10px;border-radius:12px}.lopt img{width:56px;height:56px;object-fit:contain}.lopt b{font-size:11px}
 .joinbox{margin-bottom:10px}
 details.wk{margin-bottom:10px}
+
+/* load-error banner */
+.errbar{display:grid;gap:4px;margin:8px 0 18px;padding:14px 18px;border:1px solid rgba(236,56,80,.5);border-radius:var(--r);background:var(--red-soft);color:#ffd3d9;font-size:14px}.errbar small{color:#ff9aa8;font-size:12px}

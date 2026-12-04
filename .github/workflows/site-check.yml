@@ -1,0 +1,29 @@
+# Checks the site against the real database on every push, every day, and on demand (Actions tab > Site check > Run workflow).
+# If anything is broken, the run fails and GitHub emails the repo owner.
+name: Site check
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 13 * * *"   # daily, 13:17 UTC
+  workflow_dispatch:
+jobs:
+  live-database:
+    name: Every request works against the real database, and the BHL sync is healthy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node tests/live-check.mjs
+  pages:
+    name: Every page opens without errors
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install playwright && python -m playwright install --with-deps chromium
+      - run: python tests/ui_test.py

@@ -10,7 +10,8 @@ async function loadLeague(id,light){if(!sb||!id||LBUSY||!LOADED)return;LBUSY=tru
       :[sb.from('leagues').select('*').eq('id',id).maybeSingle(),q('teams'),q('rosters'),q('draft_state').maybeSingle(),q('draft_picks').order('pick_no'),
         q('week_lineups'),q('matchups'),q('trades').order('created_at',{ascending:false}).limit(60),sb.from('league_log').select('*').eq('league_id',id).order('at',{ascending:false}).limit(25)];
     const R=await Promise.all(parts);
-    if(R[0].error||!R[0].data){LG={id,missing:true};return}
+    if(!noteErr('league',...R))return;   /* a failed request is reported, never shown as "league not found" */
+    if(!R[0].data){LG={id,missing:true};return}
     const old=LG&&LG.id==id?LG:{};
     const G={...old,id,missing:false,league:R[0].data,teams:(R[1].data||[]).sort((a,b)=>a.id-b.id),rosters:R[2].data||[],draft:R[3].data,picks:R[4].data||[]};
     if(!light){G.wl=R[5].data||[];G.mu=R[6].data||[];G.trades=R[7].data||[];G.log=R[8].data||[]}

@@ -35,3 +35,10 @@ GitHub Pages from `main`, folder `/`. The Supabase project URL and publishable k
 Make someone a site admin (can run Bid Battle and manage any league):
 
     update profiles set is_admin = true where username = 'their-username';
+
+## Checks (so a broken page never reaches anyone silently)
+
+- `tests/live-check.mjs` reads the site's code, finds every database read and function call, and runs them against the real database (the database function `site_check` confirms each function and its arguments). It also fails if the hourly BHL sync stops or a scheduled job fails.
+- `tests/ui_test.py` opens every page against a stand-in database and fails on any script error.
+- `.github/workflows/site-check.yml` runs both on every push to `main`, every day, and on demand. A failed run emails the repo owner.
+- On the site itself, a failed load shows a red "Something didn't load" banner; an empty list never stands in for an error.

@@ -3,7 +3,7 @@ let GS=null,GP=[],GV=[],GERR=false,GINIT=false,GR=8,GSS=20,GM=20,GSN=20,GPOOL='a
 const POSN={W:'Winger',C:'Center',D:'Defender',G:'Goalie'},SLOTS=['W','C','D','G'];
 const gname=id=>{const p=pl(id);return p?esc(p.name):'Player'};
 async function loadGame(){if(!sb)return;try{const [a,b,c]=await Promise.all([sb.from('game_state').select('*').eq('id',1).maybeSingle(),sb.from('game_players').select('*'),sb.from('game_votes').select('*')]);
-  if(a.error||b.error){GERR=true;return}GERR=false;const nv=c.error?[]:(c.data||[]);const ch=JSON.stringify([a.data,b.data,nv])!==JSON.stringify([GS,GP,GV]);GS=a.data;GP=b.data||[];GV=nv;
+  if(!noteErr('Bid Battle',a,b,c)){GERR=true;return}GERR=false;const nv=c.error?[]:(c.data||[]);const ch=JSON.stringify([a.data,b.data,nv])!==JSON.stringify([GS,GP,GV]);GS=a.data;GP=b.data||[];GV=nv;
   if(GS&&!GINIT){GINIT=true;GM=GS.start_money;GR=GS.total_rounds||8;GSS=(GS.round_ms||15000)/1000;GSN=(GS.snipe_ms||20000)/1000}
   if(ch&&(parse().page=='bid'||parse().page=='games'))soft()}catch(e){}}
 async function gcall(fn,args,ok){const r=await sb.rpc(fn,args);MSG=r.error?r.error.message:ok;await loadGame();render()}
