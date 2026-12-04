@@ -49,12 +49,12 @@ async function loadSite(){if(!sb)return;
 async function loadLogos(){try{const d=await fetch(STORE+'list.json?m='+Math.floor(Date.now()/36e5)).then(r=>r.json());BLG={};
   Object.entries(d.current||{}).forEach(([c,f])=>BLG[c]=STORE+f);window.LLIST=d.logos||[]}catch(e){}}
 async function loadMine(){if(!sb)return;
-  const o=await sb.from('leagues').select('*,teams(count)').eq('visibility','open').eq('status','setup').order('created_at',{ascending:false}).limit(50);
+  const o=await sb.from('leagues').select('*,teams!teams_league_id_fkey(count)').eq('visibility','open').eq('status','setup').order('created_at',{ascending:false}).limit(50);
   if(!o.error)OPENL=o.data||[];
   if(!ME){MYL=[];return}
   const t=await sb.from('teams').select('id,league_id,name,logo').eq('user_id',ME.id);if(t.error)return;
   const ids=(t.data||[]).map(x=>x.league_id);if(!ids.length){MYL=[];return}
-  const l=await sb.from('leagues').select('*,teams(count)').in('id',ids);
+  const l=await sb.from('leagues').select('*,teams!teams_league_id_fkey(count)').in('id',ids);
   if(!l.error)MYL=(l.data||[]).map(x=>({...x,mine:t.data.find(y=>y.league_id==x.id)})).sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at))}
 async function refreshAll(){await loadSession();await Promise.all([loadSite(),loadMine()]);LOADED=true;soft()}
 
