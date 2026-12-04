@@ -1,6 +1,9 @@
 /* Josh Fantasy League: one league (overview, matchup, schedule, team, free agents, trades, settings). */
 let LG=null,LBUSY=false;
-async function loadLeague(id,light){if(!sb||!id||LBUSY)return;LBUSY=true;
+/* who you are in this league, worked out from your login every time the page draws */
+function syncMe(){if(!LG||!LG.teams)return;LG.my=ME?LG.teams.find(t=>t.user_id==ME.id)||null:null;LG.commish=!!ME&&!!LG.league&&(LG.league.owner==ME.id||ADM);
+  LG.pendingIn=LG.my&&LG.trades?LG.trades.filter(x=>x.status=='pending'&&x.to_team==LG.my.id).length:0}
+async function loadLeague(id,light){if(!sb||!id||LBUSY||!LOADED)return;LBUSY=true;
   try{
     const q=t=>sb.from(t).select('*').eq('league_id',id);
     const parts=light?[sb.from('leagues').select('*').eq('id',id).maybeSingle(),q('teams'),q('rosters'),q('draft_state').maybeSingle(),q('draft_picks').order('pick_no')]

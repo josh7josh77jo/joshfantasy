@@ -76,7 +76,7 @@ function topHtml(){const s=SITE;const lab=!s?'':s.phase=='regular'?`S${s.season_
 function view(){const r=ROUTE;
   if(r.page=='league')return leaguePage();
   return ({home,leagues:leaguesPage,create:createPage,find:findPage,join:joinPage,games:gamesPage,bid:()=>bidPage()+posMenu(),players:poolPage,account:accountPage}[r.page]||home)()}
-function render(){ROUTE=parse();const a=document.activeElement,id=a&&a.id,ss=a&&a.selectionStart,se=a&&a.selectionEnd;
+function render(){ROUTE=parse();if(typeof syncMe=='function')syncMe();const a=document.activeElement,id=a&&a.id,ss=a&&a.selectionStart,se=a&&a.selectionEnd;
   $('#nav').innerHTML=navHtml();topHtml();$('#view').innerHTML=view();
   if(id){const n=document.getElementById(id);if(n&&n!==document.body){n.focus();try{if(ss!=null)n.setSelectionRange(ss,se)}catch(e){}}}}
 /* re-render unless the person is typing in a field */
