@@ -12,8 +12,9 @@ Fantasy hockey for the BHL (blockey.net). Anyone can create a private or open le
 
 ## Scoring
 
-- Skaters: 10 per goal, 6 per assist, 1 per shot on goal, +4 per goal for on ice, -4 per goal against on ice, 0.1 per touch.
-- Goalies: 3 per save, -8 per goal against; the starter gets +8 for a win, -6 for a loss and +10 for a shutout.
+- Skaters: 10 per goal, 6 per assist, 1 per shot on goal, +4 per goal for on ice, -4 per goal against on ice, 0.05 per touch.
+- Goalies: 4 per save, -8 per goal against; the starting goalie (most ice time) also gets 8 for the start, 12 for a win and 15 for a shutout.
+- The numbers live at the top of `supabase/functions/bhl-engine/index.ts` (SK and GO).
 - Each starter's best game of the week counts, or every game if the league picks that.
 
 ## How it runs by itself

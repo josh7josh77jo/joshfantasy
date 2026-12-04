@@ -25,9 +25,11 @@ async function get(path: string) {
   return r.json();
 }
 
-// ---------- Scoring (same as the original league) ----------
-// Skaters: 10 per goal, 6 per assist, +4 per goal for on ice, -4 per goal against on ice, 1 per shot on goal, 0.1 per touch.
-// Goalies: starter +8 for a win, -6 for a loss; 3 per save, -8 per goal against, +10 for a shutout (starter).
+// ---------- Scoring ----------
+// Skaters: 10 per goal, 6 per assist, +4 per goal for on ice, -4 per goal against on ice, 1 per shot on goal, 0.05 per touch.
+// Goalies: 4 per save, -8 per goal against. The starter (most ice time) also gets 8 for starting, 12 for a win, 15 for a shutout.
+const SK = { g: 10, a: 6, gf: 4, ga: -4, sog: 1, tou: 0.05 };
+const GO = { sv: 4, ga: -8, start: 8, win: 12, so: 15 };
 function scoreGame(b: Any) {
   const gd = b.gameData, out: Any[] = [];
   if (!gd || !Array.isArray(gd.teams) || gd.teams.length !== 2) return out;
@@ -43,7 +45,7 @@ function scoreGame(b: Any) {
       const name = String(p.username || p.name || "").trim();
       if (!name) continue;
       const l = { g: n(p.g), a: n(p.a), sog: n(p.sog), gf: n(p.gf), ga: n(p.ga), tou: n(p.tou), toi: n(p.toi), hit: n(p.hit) };
-      out.push({ name, g: false, team: t.ab, opp: o.ab, line: l, pts: r2(10 * l.g + 6 * l.a + 4 * l.gf - 4 * l.ga + l.sog + 0.1 * l.tou) });
+      out.push({ name, g: false, team: t.ab, opp: o.ab, line: l, pts: r2(SK.g * l.g + SK.a * l.a + SK.gf * l.gf + SK.ga * l.ga + SK.sog * l.sog + SK.tou * l.tou) });
     }
     const main = t.goalies.reduce((m: Any, x: Any) => (n(x.toi) > (m ? n(m.toi) : -1) ? x : m), null);
     for (const g of t.goalies) {
@@ -52,7 +54,7 @@ function scoreGame(b: Any) {
       const isMain = main && (main.username || main.name) === (g.username || g.name);
       const win = t.gf > o.gf, so = isMain && o.gf === 0;
       const l = { sv: n(g.sv), sa: n(g.sa), ga: n(g.ga), toi: n(g.toi), w: isMain && win ? 1 : 0, l: isMain && !win ? 1 : 0, so: so ? 1 : 0 };
-      out.push({ name, g: true, team: t.ab, opp: o.ab, line: l, pts: r2((isMain ? (win ? 8 : -6) : 0) + 3 * l.sv - 8 * l.ga + (so ? 10 : 0)) });
+      out.push({ name, g: true, team: t.ab, opp: o.ab, line: l, pts: r2((isMain ? GO.start + (win ? GO.win : 0) + (so ? GO.so : 0) : 0) + GO.sv * l.sv + GO.ga * l.ga) });
     }
   });
   return out;
