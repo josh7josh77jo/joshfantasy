@@ -1,0 +1,170 @@
+// bhl-engine: keeps every fantasy league running by itself.
+// Runs hourly (pg_cron). Reads public BHL data from blockey.net and hands it to the database (engine_sync):
+//   - the player pool: everyone on a BHL roster for the upcoming season (or last season until rosters are posted)
+//   - last season's fantasy totals, for rankings and auto-picks
+//   - the season's weeks (BHL regular-season weeks, All-Star break skipped)
+//   - every box-score line of the season, scored with the league's scoring rules
+// The database then locks lineups, totals points, finishes weeks, sets playoffs and crowns champions.
+const API = "https://blockey.net/api";
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+};
+// deno-lint-ignore no-explicit-any
+type Any = any;
+const n = (v: unknown) => (Number.isFinite(+(v as number)) ? +(v as number) : 0);
+const r2 = (x: number) => Math.round(x * 100) / 100;
+const isBreak = (label: string) => /all.?star/i.test(label);
+const seasonNum = (s: Any) => +((/Season\s*(\d+)/i.exec(String(s.name || "")) || [])[1] || 0);
+const todayET = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
+
+async function get(path: string) {
+  const r = await fetch(API + path, { headers: { accept: "application/json" } });
+  if (!r.ok) throw new Error(`${path} returned ${r.status}`);
+  return r.json();
+}
+
+// ---------- Scoring (same as the original league) ----------
+// Skaters: 10 per goal, 6 per assist, +4 per goal for on ice, -4 per goal against on ice, 1 per shot on goal, 0.1 per touch.
+// Goalies: starter +8 for a win, -6 for a loss; 3 per save, -8 per goal against, +10 for a shutout (starter).
+function scoreGame(b: Any) {
+  const gd = b.gameData, out: Any[] = [];
+  if (!gd || !Array.isArray(gd.teams) || gd.teams.length !== 2) return out;
+  const T = gd.teams.map((t: Any) => ({
+    ab: String(t.abbr || ""),
+    gf: (t.periods || []).reduce((x: number, y: unknown) => x + n(y), 0),
+    players: t.players || [],
+    goalies: t.goalies || (t.goalie ? [t.goalie] : []),
+  }));
+  T.forEach((t: Any, i: number) => {
+    const o = T[1 - i];
+    for (const p of t.players) {
+      const name = String(p.username || p.name || "").trim();
+      if (!name) continue;
+      const l = { g: n(p.g), a: n(p.a), sog: n(p.sog), gf: n(p.gf), ga: n(p.ga), tou: n(p.tou), toi: n(p.toi), hit: n(p.hit) };
+      out.push({ name, g: false, team: t.ab, opp: o.ab, line: l, pts: r2(10 * l.g + 6 * l.a + 4 * l.gf - 4 * l.ga + l.sog + 0.1 * l.tou) });
+    }
+    const main = t.goalies.reduce((m: Any, x: Any) => (n(x.toi) > (m ? n(m.toi) : -1) ? x : m), null);
+    for (const g of t.goalies) {
+      const name = String(g.username || g.name || "").trim();
+      if (!name) continue;
+      const isMain = main && (main.username || main.name) === (g.username || g.name);
+      const win = t.gf > o.gf, so = isMain && o.gf === 0;
+      const l = { sv: n(g.sv), sa: n(g.sa), ga: n(g.ga), toi: n(g.toi), w: isMain && win ? 1 : 0, l: isMain && !win ? 1 : 0, so: so ? 1 : 0 };
+      out.push({ name, g: true, team: t.ab, opp: o.ab, line: l, pts: r2((isMain ? (win ? 8 : -6) : 0) + 3 * l.sv - 8 * l.ga + (so ? 10 : 0)) });
+    }
+  });
+  return out;
+}
+
+// BHL regular-season week number -> fantasy week (1..N), with each week's first and last game day.
+function weeksOf(games: Any[]) {
+  const by = new Map<number, { s: string; e: string }>();
+  for (const g of games) {
+    const label = String(g.week_label || "");
+    const m = /Week\s*(\d+)/i.exec(label), d = String(g.game_date || "");
+    if (!m || !d || isBreak(label) || g.is_playoff_game) continue;
+    const w = +m[1], cur = by.get(w);
+    by.set(w, cur ? { s: d < cur.s ? d : cur.s, e: d > cur.e ? d : cur.e } : { s: d, e: d });
+  }
+  return [...by.entries()].sort((a, b) => a[0] - b[0]).map(([bw, x], i) => ({ week: i + 1, bhl_week: bw, starts_on: x.s, ends_on: x.e }));
+}
+
+async function sync(force: boolean) {
+  const base = Deno.env.get("SUPABASE_URL")!, key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  const auth = { Authorization: `Bearer ${key}`, apikey: key, "Content-Type": "application/json" };
+  const st = ((await (await fetch(`${base}/rest/v1/site_state?id=eq.1&select=*`, { headers: auth })).json()) || [])[0] || {};
+  if (!force && st.synced_at && Date.now() - Date.parse(st.synced_at) < 10 * 60_000) return { skipped: true, state: st };
+
+  const target = +st.season_num || 30;
+  const seasons: Any[] = ((await get("/seasons")).seasons || []).filter((s: Any) => s.league_id === "BHL");
+  const tgt = seasons.find((s) => seasonNum(s) === target);
+  const prev = seasons.find((s) => seasonNum(s) === target - 1);
+  const teams: Any[] = (await get("/teams?league_id=BHL")).teams || [];
+  const abbr = new Map(teams.map((t) => [String(t.id), String(t.abbreviation || t.abbr || "").toUpperCase()]));
+  const bhlTeam = (id: unknown) => (id && abbr.has(String(id)) ? abbr.get(String(id))! : null);
+
+  // ---- player pool
+  const rostered = async (s: Any) => {
+    const ps: Any[] = (await get("/players?season_id=" + encodeURIComponent(s.id))).players || [];
+    const seen = new Map<string, Any>();
+    for (const p of ps) {
+      if (String(p.season_id || p.seasonId) !== String(s.id)) continue;
+      const name = String(p.username || "").trim(), team = bhlTeam(p.team_id || p.teamId);
+      const status = String(p.contract_status || p.contractStatus || "").toUpperCase();
+      if (!name || !team || (status && status !== "ACTIVE")) continue;
+      const pos = String(p.position || p.positions || "").toUpperCase();
+      const g = pos.startsWith("G");
+      seen.set(name.toLowerCase(), { name, uuid: p.player_uuid || p.uuid || null, g, pos: g ? "G" : pos.startsWith("D") ? "D" : "F", team });
+    }
+    return [...seen.values()];
+  };
+  let pool: Any[] = [], poolNum = 0;
+  if (tgt) { pool = await rostered(tgt); poolNum = target; }
+  if (pool.length < 40 && prev) { pool = await rostered(prev); poolNum = target - 1; }
+
+  // ---- last season totals (refreshed twice a day)
+  let last: Any[] | undefined;
+  const needLast = force || !st.last_stats_at || Date.now() - Date.parse(st.last_stats_at) > 12 * 3600_000 || st.pool_season_num !== poolNum;
+  if (prev && needLast) {
+    const boxes: Any[] = (await get("/box-scores?season_id=" + encodeURIComponent(prev.id))).box_scores || [];
+    const tot = new Map<string, Any>();
+    for (const b of boxes) {
+      const label = String(b.week_label || "");
+      if (b.is_playoff_game || isBreak(label) || !/Week\s*\d+/i.test(label)) continue;
+      for (const x of scoreGame(b)) {
+        const k = x.name.toLowerCase(), t = tot.get(k) || { name: x.name, g: x.g, gp: 0, pts: 0, line: {} as Record<string, number> };
+        t.gp++; t.pts = r2(t.pts + x.pts);
+        for (const [f, v] of Object.entries(x.line)) if (f !== "toi") t.line[f] = r2((t.line[f] || 0) + (v as number));
+        tot.set(k, t);
+      }
+    }
+    last = [...tot.values()];
+  }
+
+  // ---- the fantasy season: weeks and box scores
+  let weeks: Any[] = [], lines: Any[] = [], phase = "offseason", curWeek = 0, stats = false;
+  let note = tgt ? "" : `Season ${target} isn't on blockey.net yet. The player pool uses Season ${target - 1} rosters until it is.`;
+  if (tgt) {
+    const games: Any[] = (await get("/games?season_id=" + encodeURIComponent(tgt.id))).games || [];
+    weeks = weeksOf(games);
+    if (!weeks.length) note = `Season ${target} is on blockey.net, but its schedule isn't posted yet.`;
+    else {
+      const today = todayET();
+      phase = today < weeks[0].starts_on ? "preseason" : today > weeks[weeks.length - 1].ends_on ? "done" : "regular";
+      curWeek = weeks.filter((w) => w.starts_on <= today).length;
+      const wk = new Map(weeks.map((w) => [w.bhl_week, w.week]));
+      const boxes: Any[] = (await get("/box-scores?season_id=" + encodeURIComponent(tgt.id))).box_scores || [];
+      for (const b of boxes) {
+        const label = String(b.week_label || ""), m = /Week\s*(\d+)/i.exec(label);
+        if (!m || isBreak(label) || b.is_playoff_game || !wk.has(+m[1])) continue;
+        for (const x of scoreGame(b)) lines.push({ ...x, game: String(b.id), week: wk.get(+m[1]), date: b.game_date || null });
+      }
+      stats = true;
+      if (pool.length < 40) note = `Season ${target} rosters aren't posted yet, so the player pool still uses Season ${target - 1}.`;
+    }
+  }
+
+  const body = {
+    players: pool, last, weeks, lines,
+    state: { season_id: tgt ? String(tgt.id) : null, pool_season_num: poolNum, phase, cur_week: curWeek, total_weeks: weeks.length,
+      stats, note, season_finished: !!(tgt && tgt.is_finished) },
+  };
+  const r = await fetch(`${base}/rest/v1/rpc/engine_sync`, { method: "POST", headers: auth, body: JSON.stringify({ p: body }) });
+  const out = await r.text();
+  if (!r.ok) throw new Error("engine_sync: " + r.status + " " + out);
+  return { synced: JSON.parse(out), pool: pool.length, poolSeason: poolNum, last: last ? last.length : "kept", weeks: weeks.length, lines: lines.length, phase, note };
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  try {
+    const force = new URL(req.url).searchParams.get("force") === "1" &&
+      (req.headers.get("authorization") || "") === `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`;
+    const res = await sync(force);
+    return new Response(JSON.stringify(res), { headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" } });
+  } catch (e) {
+    return new Response(JSON.stringify({ error: String(e) }), { status: 502, headers: { ...cors, "Content-Type": "application/json" } });
+  }
+});

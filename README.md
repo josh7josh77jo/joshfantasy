@@ -1,44 +1,37 @@
 # Josh Fantasy League
 
-A single-page fantasy hockey league site for a 12-team league: standings, an 8-week schedule, a snake draft board with real player stats, roster management (5 skaters, 1 goalie, 2 bench, 1 IR), free agents, accounts, and a commissioner settings panel.
+Fantasy hockey for the BHL (blockey.net). Anyone can create a private or open league, draft (snake or auction), and the season runs by itself from BHL box scores.
 
-Everything lives in one file, `index.html`, with no build step.
+## What's on the site
 
-## Run it
-
-Open `index.html` in a browser, or serve the folder:
-
-    python3 -m http.server 8000
-
-## Host it free with GitHub Pages
-
-1. Push this repo to GitHub.
-2. In the repo go to Settings, then Pages.
-3. Under Build and deployment, pick "Deploy from a branch", branch `main`, folder `/ (root)`, and save.
-4. Your site appears at `https://<your-username>.github.io/<repo-name>/`.
+- **Main menu** (`#/`): season status, create a league, join a league, my leagues, minigames, player pool, account.
+- **Leagues**: private (invite code or link) or open (listed for anyone). The commissioner sets teams (2 to 16), roster size, draft type and time, and scoring.
+- **Draft**: snake (timed picks, the order flips each round) or auction (nominate and bid with a budget). The database runs the clock; if time runs out the best player available is picked or nominated.
+- **Season**: one fantasy week per BHL regular-season week. Lineups lock when a week starts (empty spots are filled with the team's best players). The last two weeks are playoffs (1v4, 2v3, then the final). Free agents and trades are open all season.
+- **Minigames**: Bid Battle, one shared game for everyone, run by a site admin.
 
 ## Scoring
 
-- Skaters: 3 per goal, 2 per assist, 0.25 per shot on goal, 0.02 per touch.
-- Goalies: +2 per win, +1 per save, -3 per goal against, +3 per shutout.
+- Skaters: 10 per goal, 6 per assist, 1 per shot on goal, +4 per goal for on ice, -4 per goal against on ice, 0.1 per touch.
+- Goalies: 3 per save, -8 per goal against; the starter gets +8 for a win, -6 for a loss and +10 for a shutout.
+- Each starter's best game of the week counts, or every game if the league picks that.
 
-Shots on goal, touches, wins and shutouts are not in the imported stats yet. Add them in the `XS` (skaters), `W` and `SO` (goalies) objects near the top of the script.
+## How it runs by itself
 
-## Accounts, admin and settings (Supabase)
+- `supabase/functions/bhl-engine`: runs hourly. Reads blockey.net and loads the player pool (the newest season's rosters, or last season's until they're posted), last season's totals, the season's weeks and every box-score line, then calls `engine_sync()` in the database.
+- Scheduled jobs (pg_cron): `draft-clock` every minute (starts drafts at their set time, handles expired clocks), `bhl-engine-hourly`, and `run-leagues` hourly (locks lineups, scores weeks, finishes weeks, sets playoffs, crowns champions).
+- When the season is over and every league is finished, the site moves on to the next season number by itself.
+- `supabase/functions/bhl-stats`: the older relay, still used to publish BHL team logos to storage.
 
-Shared accounts, team assignment, kicking members and league settings use a Supabase project. The project URL and publishable key are in `index.html` (`SUPA_URL`, `SUPA_KEY`). The publishable key is safe to expose; the row-level security rules in `schema.sql` decide who can change what.
+## Files
 
-Setup:
-1. Create a Supabase project. Under Authentication, Providers, Email, turn off "Confirm email".
-2. Run `schema.sql` in the SQL Editor.
-3. Sign up on the site, then make yourself admin in the SQL Editor:
+- `index.html`, `css/`, `js/`: the site (no build step). `js/core.js` (data, accounts, main menu), `js/league.js` (league pages), `js/draft.js` (draft rooms), `js/bid.js` (minigames), `js/main.js` (start-up).
+- `supabase/migrations/`: the database, in order.
 
-       update profiles set is_admin = true where username = 'your-username';
+## Hosting
 
-Admins see the team assignment table in the Account tab and the Settings tab. Logins use a username plus a hidden email of the form `username@josh-fantasy.app`.
+GitHub Pages from `main`, folder `/`. The Supabase project URL and publishable key are in `js/core.js`; row-level security decides who can read what, and every change goes through database functions.
 
-Draft picks and roster moves are still saved in each visitor's own browser, not shared.
+Make someone a site admin (can run Bid Battle and manage any league):
 
-## Editing league data
-
-Teams, logos, players and the schedule generator are all in the `<script>` block of `index.html`.
+    update profiles set is_admin = true where username = 'their-username';
