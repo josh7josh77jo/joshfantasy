@@ -12,7 +12,7 @@ const D={
  bhl_weeks:[1,2,3,4,5,6].map(w=>({season_num:30,week:w,bhl_week:w,starts_on:day(-15+(w-1)*7),ends_on:day(-10+(w-1)*7)})),
  leagues:[L('A','season'),L('B','drafting'),L('C','setup'),L('D','drafting',{draft_type:'auction'})],
  teams:[],rosters:[],draft_state:[],draft_picks:[],week_lineups:[],matchups:[],trades:[],league_log:[{league_id:'A',at:iso(now),text:'cga1 created the league.'}],
- game_state:[{id:1,status:'bidding',ord:[1,2,3,4],rnd:1,cur_bid:3,cur_bidder:'u2',ends_at:now+15000,total_rounds:8,round_ms:15000,log:[{pid:1,w:'u1',price:4}],paused:false,start_money:20,snipe_ms:20000,winner:null,votes_in:0,gap_until:null}],
+ bid_games:[{id:2,host:'u2',name:'Open lobby',pool:'sk',status:'lobby',start_money:25,total_rounds:6,round_ms:15000,snipe_ms:20000,ord:[],rnd:0,cur_bid:0,log:[],updated_at:new Date().toISOString()},{id:1,host:'u1',name:'Test game',pool:'all',status:'bidding',updated_at:new Date().toISOString(),ord:[1,2,3,4],rnd:1,cur_bid:3,cur_bidder:'u2',ends_at:now+15000,total_rounds:8,round_ms:15000,log:[{pid:1,w:'u1',price:4}],paused:false,start_money:20,snipe_ms:20000,winner:null,votes_in:0,gap_until:null}],
  shop_items:[['logo','unlock','Custom team logo',30],['teal','decoration','Neon Teal',10],['red','decoration','Neon Red',10],['ice','decoration','Frostbite',20],['gold','decoration','Gilded',25],['flame','decoration','Inferno',30],['electric','decoration','Overcharged',35],['spin','decoration','BFL Spin',40],['champion','decoration','Champion',50],['galaxy','decoration','Galaxy',60]].map(([id,kind,name,price],i)=>({id,kind,name,price,blurb:'A frame.',sort:i})),
  purchases:[{user_id:'u1',item_id:'spin'},{user_id:'u1',item_id:'teal'}],
  coin_log:[{id:1,user_id:'u1',delta:10,reason:'Won Bid Battle',at:iso(now)}],
@@ -23,7 +23,7 @@ const D={
  pickem_board:[{season_num:30,label:'Week 1',sort:1,user_id:'u1',picks:3,correct:2},{season_num:30,label:'Week 1',sort:1,user_id:'u2',picks:3,correct:3}],
  pickem_split:[{game_id:'p1',team:'MIN',n:2},{game_id:'p1',team:'CGY',n:1},{game_id:'p6',team:'TOR',n:1}],
  pickem_awards:[{season_num:30,label:'Week 1',user_id:'u2',kind:'week',coins:10,at:iso(now)},{season_num:30,label:'Week 1',user_id:'u2',kind:'perfect',coins:10,at:iso(now)}],
- game_players:[{id:'u1',money:16,picks:[1],pos:{}},{id:'u2',money:20,picks:[],pos:{}}],game_votes:[]};
+ bid_players:[{game_id:1,user_id:'u1',money:16,picks:[1],pos:{}},{game_id:1,user_id:'u2',money:20,picks:[],pos:{}}],bid_votes:[]};
 let tid=1;
 for(const l of D.leagues){const n=l.id=='C'?2:4;for(let k=0;k<n;k++)D.teams.push({id:tid++,league_id:l.id,user_id:prof[k].id,name:prof[k].username+' '+l.id,logo:null,budget:l.id=='D'?150:0,lineup:[],joined_at:iso(now)})}
 const tA=D.teams.filter(t=>t.league_id=='A');let pi=1;
@@ -44,7 +44,7 @@ window.__RPC=[];
 class Q{constructor(t){this.t=t;this.f=[];this.one=false;this.cnt=false}
  select(s){if(s&&s.includes('(count)'))this.cnt=true;if(s&&/teams\(count\)/.test(s))this.ambig=true;return this}
  eq(k,v){this.f.push(r=>r[k]==v);return this} in(k,v){this.f.push(r=>v.includes(r[k]));return this}
- order(){return this} limit(){return this} maybeSingle(){this.one=true;return this}
+ gte(){return this} order(){return this} limit(){return this} maybeSingle(){this.one=true;return this}
  insert(){return Promise.resolve({data:null,error:null})} upsert(){return this.insert()}
  then(ok,no){if(this.ambig)return Promise.resolve({data:null,error:{message:"Could not embed because more than one relationship was found for 'leagues' and 'teams'"}}).then(ok,no);let rows=(D[this.t]||[]).filter(r=>this.f.every(f=>f(r)));if(this.cnt)rows=rows.map(l=>({...l,teams:[{count:D.teams.filter(t=>t.league_id==l.id).length}]}));
    return Promise.resolve({data:this.one?(rows[0]||null):JSON.parse(JSON.stringify(rows)),error:null}).then(ok,no)}}

@@ -76,7 +76,7 @@ async function refreshAll(){await loadSession();await Promise.all([loadSite(),lo
 let ROUTE={};
 function parse(){const h=(location.hash||'#/').replace(/^#\/?/,'').split('/').map(decodeURIComponent);
   if(h[0]=='l'&&h[1])return{page:'league',id:h[1],tab:h[2]||'home',arg:h[3]};
-  if(h[0]=='games'&&h[1]=='bid')return{page:'bid'};
+  if(h[0]=='games'&&h[1]=='bid')return{page:'bid',arg:h[2]};
   if(h[0]=='games'&&h[1]=='pickem')return{page:'pickem'};
   return{page:h[0]||'home',arg:h[1]}}
 const go=h=>{location.hash=h};
