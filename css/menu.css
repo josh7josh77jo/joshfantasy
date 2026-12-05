@@ -43,7 +43,9 @@ a.lcard:hover{border-color:var(--line-strong);background:rgba(255,255,255,.04)}
 .blg{width:16px;height:16px;object-fit:contain;vertical-align:-3px;margin-right:4px}
 
 /* forms */
-.form.wide{max-width:640px;display:grid;gap:16px}
+.form.wide{max-width:none;display:grid;gap:16px 28px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.form.wide>.tools{grid-column:1/-1}
+@media (max-width:900px){.form.wide{grid-template-columns:1fr}}
 .form label{display:grid;gap:6px;font-weight:700;font-size:13px}.form label small{font-weight:500}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .seg2{border:0;padding:0;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}.seg2 legend{font-weight:700;font-size:13px;margin-bottom:6px;padding:0}
