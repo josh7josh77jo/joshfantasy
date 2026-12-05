@@ -125,3 +125,37 @@ abbr[title]{text-decoration:none}
 /* BFL logo: letters, stick and puck in a teal-to-red gradient that keeps turning (the animation is in the SVG) */
 .bfl-logo{height:38px;width:auto;flex:none;overflow:visible;filter:drop-shadow(0 4px 10px rgba(0,0,0,.35))}
 .brand b{font-size:18px}
+
+/* ---------- coins and shop ---------- */
+#coins{order:2;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px 0 10px;border-radius:var(--pill);border:1px solid rgba(242,201,76,.45);
+  background:rgba(242,201,76,.1);color:#f6d77a;font:800 13px var(--disp);text-decoration:none;white-space:nowrap}
+#coins[hidden]{display:none}
+#coins:hover,#coins.on{background:rgba(242,201,76,.2);color:#ffe7a3}
+#coins svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.wallet{display:grid;justify-items:end;gap:2px;padding:14px 20px;border-radius:var(--r);border:1px solid rgba(242,201,76,.4);background:rgba(242,201,76,.07)}
+.wallet span{color:var(--mute);font-size:12px;font-weight:700}.wallet b{font:900 40px/1 var(--disp);color:#f6d77a}.wallet a{font-size:12px;font-weight:700}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-bottom:24px}
+.scard{display:flex;gap:16px;align-items:center;padding:18px;border:1px solid var(--line);border-radius:var(--r);background:var(--card)}
+.scard.eq{border-color:rgba(47,216,227,.55);background:linear-gradient(120deg,var(--teal-soft),transparent)}
+.sprev{width:78px;height:78px;display:grid;place-items:center;flex:none;border-radius:16px;background:rgba(255,255,255,.03)}
+.sbody{display:grid;gap:4px;min-width:0}.sbody b{font:800 16px var(--disp)}.sprice{font:800 13px var(--disp);color:#f6d77a}
+.sbody .tools{margin:6px 0 0;align-items:center}.sbody .tools small{font-size:11px}
+.lockico{width:46px;height:46px;display:grid;place-items:center;border-radius:12px;background:rgba(242,201,76,.12);color:#f6d77a}
+.lockico svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8}
+.feed li b{margin-left:auto;margin-right:12px}
+
+/* avatar decorations: a frame around a team picture */
+@property --deco-a{syntax:'<angle>';inherits:false;initial-value:0deg}
+.deco{display:inline-grid;place-items:center;position:relative;padding:2px;border-radius:12px;margin-right:8px;vertical-align:middle;flex:none}
+.deco>.lg{margin:0!important;float:none}
+.deco-teal{background:var(--teal)}
+.deco-red{background:var(--red)}
+.deco-ice{background:linear-gradient(135deg,#e9fbff,#8fdcf5);box-shadow:0 0 10px rgba(150,230,255,.75)}
+.deco-gold,.deco-champion{background:linear-gradient(135deg,#fff0a8,#c8902b 40%,#f9e27d 60%,#b07a1d)}
+.deco-flame{background:linear-gradient(0deg,#ec3850,#ff8a3d 60%,#ffd26b);animation:deco-flicker 1.6s ease-in-out infinite}
+@keyframes deco-flicker{0%,100%{box-shadow:0 0 6px rgba(255,120,60,.55)}50%{box-shadow:0 0 14px rgba(255,90,40,.9)}}
+.deco-spin{background:conic-gradient(from var(--deco-a),var(--teal),var(--red),var(--teal));animation:deco-spin 4s linear infinite}
+@keyframes deco-spin{to{--deco-a:360deg}}
+.deco-champion::after{content:"\265B";position:absolute;top:-.95em;left:50%;transform:translateX(-50%);font-size:12px;line-height:1;color:#f9e27d;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.sprev .deco-champion::after{font-size:18px;top:-.85em}
+@media (prefers-reduced-motion:reduce){.deco-flame,.deco-spin{animation:none}}

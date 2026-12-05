@@ -28,6 +28,8 @@ function until(ts){let s=Math.max(0,Math.round((Date.parse(ts)-NOW())/1000));con
   return d?d+'d '+h+'h':h?h+'h '+m+'m':m?m+'m '+String(s).padStart(2,'0')+'s':s+'s'}
 const POSL={F:'Forward',D:'Defense',G:'Goalie'};
 const bhlLogo=ab=>ab&&BLG[ab]?`<img class='blg' src='${BLG[ab]}' alt='' loading='lazy'>`:'';
+/* a team picture wrapped in its owner's shop decoration, if they have one equipped */
+function decorate(uid,html){const d=(PROFILES[uid]||{}).decoration;return d&&/^[a-z]+$/.test(d)?`<span class='deco deco-${d}'>${html}</span>`:html}
 function avatar(name,logo,cls){if(logo)return `<img class='lg ${cls||''}' src='${esc(logo)}' alt=''>`;
   const ini=String(name||'?').replace(/[^A-Za-z0-9 ]/g,'').split(' ').filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'?';
   let h=0;for(const c of String(name))h=(h*31+c.charCodeAt(0))%360;
@@ -41,7 +43,7 @@ function pchip(p){if(!p)return `<span class='pname'>Unknown player</span>`;
 async function syncClock(){if(!sb)return;try{const t0=Date.now(),r=await sb.rpc('server_ms'),t1=Date.now();if(!r.error&&r.data)OFF=(+r.data)-(t0+t1)/2}catch(e){}}
 async function loadSession(){if(!sb)return;
   const r=await sb.auth.getSession(),s=r.data&&r.data.session;SES=s?{id:s.user.id}:null;
-  const p=await sb.from('profiles').select('id,username,is_admin,kicked');if(noteErr('accounts',p)){PROFILES={};(p.data||[]).forEach(x=>PROFILES[x.id]=x)}
+  const p=await sb.from('profiles').select('id,username,is_admin,kicked,coins,logo_unlocked,decoration');if(noteErr('accounts',p)){PROFILES={};(p.data||[]).forEach(x=>PROFILES[x.id]=x)}
   ME=SES&&PROFILES[SES.id]&&!PROFILES[SES.id].kicked?PROFILES[SES.id]:null;ADM=!!(ME&&ME.is_admin);
   if(SES&&!ME&&PROFILES[SES.id]&&PROFILES[SES.id].kicked){await sb.auth.signOut();SES=null}}
 async function loadSite(){if(!sb)return;
@@ -79,10 +81,11 @@ function navHtml(){
     return a('#/','← Menu',false)+tabs.filter(([k])=>!(L&&L.status=='setup'&&(k=='matchup'||k=='trades'))).map(([k,l])=>a(b+k,l,t==k)).join('')}
   const p=ROUTE.page;return [['#/','Home','home'],['#/leagues','Leagues','leagues'],['#/games','Minigames','games'],['#/players','Players','players'],['#/account',ME?'Account':'Log in','account']].map(([h,l,k])=>a(h,l,p==k||(k=='leagues'&&['create','find','join'].includes(p))||(k=='games'&&p=='bid'))).join('')}
 function topHtml(){const s=SITE;const lab=!s?'':s.phase=='regular'?`S${s.season_num} · Week ${s.cur_week} of ${s.total_weeks}`:s.phase=='preseason'?`S${s.season_num} · Preseason`:s.phase=='done'?`S${s.season_num} · Season over`:`S${s.season_num} · Offseason`;
-  $('#wk').textContent=lab;$('#who').textContent=ME?ME.username:'Not signed in'}
+  $('#wk').textContent=lab;$('#who').textContent=ME?ME.username:'Not signed in';
+  const c=$('#coins');if(c){c.hidden=!ME;if(ME){c.innerHTML=`<svg viewBox='0 0 24 24' aria-hidden='true'><circle cx='12' cy='12' r='9'/><path d='M12 7v10M9.5 9.5c0-1.2 1.1-2 2.5-2s2.5.7 2.5 1.8c0 2.7-5 1.5-5 4.3 0 1.1 1.1 1.9 2.5 1.9s2.5-.8 2.5-2'/></svg>$${ME.coins||0}`;c.setAttribute('aria-label','$'+(ME.coins||0)+' coins. Open the shop');c.classList.toggle('on',ROUTE.page=='shop')}}}
 function view(){const r=ROUTE;
   if(r.page=='league')return leaguePage();
-  return ({home,leagues:leaguesPage,create:createPage,find:findPage,join:joinPage,games:gamesPage,bid:()=>bidPage()+posMenu(),players:poolPage,account:accountPage}[r.page]||home)()}
+  return ({home,shop:shopPage,leagues:leaguesPage,create:createPage,find:findPage,join:joinPage,games:gamesPage,bid:()=>bidPage()+posMenu(),players:poolPage,account:accountPage}[r.page]||home)()}
 function render(){ROUTE=parse();if(typeof syncMe=='function')syncMe();const a=document.activeElement,id=a&&a.id,ss=a&&a.selectionStart,se=a&&a.selectionEnd;
   $('#nav').innerHTML=navHtml();topHtml();$('#view').innerHTML=errBanner()+view();
   if(id){const n=document.getElementById(id);if(n&&n!==document.body){n.focus();try{if(ss!=null)n.setSelectionRange(ss,se)}catch(e){}}}}
@@ -100,7 +103,7 @@ function seasonCard(){const s=SITE;if(!s)return '';
   return `<section class='season'><div><span class='eyebrow'>BHL Season ${s.season_num}</span><h1>${s.phase=='regular'?'Season '+s.season_num+' is live':s.phase=='done'?'Season '+s.season_num+' is over':'Get ready for Season '+s.season_num}</h1><p>${ph}</p><p class='note'>${esc(pool)}${s.note&&!/player pool/i.test(s.note)?' '+esc(s.note):''}</p></div>
   <div class='sfacts'><div><b>${MYL.length}</b><span>${MYL.length==1?'league':'leagues'} you're in</span></div><div><b>${OPENL.filter(l=>l.teams[0].count<l.max_teams).length}</b><span>open to join</span></div><div><b>${s.total_weeks||'TBD'}</b><span>fantasy weeks</span></div></div></section>`}
 function tile(h,t,d,ic,cls){return `<a class='tile ${cls||''}' href='${h}'><span class='ti'>${ic}</span><b>${t}</b><span>${d}</span></a>`}
-const IC={lg:`<svg viewBox='0 0 24 24'><path d='M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3'/></svg>`,
+const IC={lock:`<svg viewBox='0 0 24 24'><rect x='5' y='11' width='14' height='9' rx='2'/><path d='M8 11V8a4 4 0 0 1 8 0v3'/></svg>`,lg:`<svg viewBox='0 0 24 24'><path d='M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3'/></svg>`,
   plus:`<svg viewBox='0 0 24 24'><path d='M12 5v14M5 12h14'/></svg>`,find:`<svg viewBox='0 0 24 24'><circle cx='11' cy='11' r='6.5'/><path d='M16 16l5 5'/></svg>`,
   game:`<svg viewBox='0 0 24 24'><rect x='3' y='7' width='18' height='11' rx='4'/><path d='M8 11v3M6.5 12.5h3M15 12h.01M17 14h.01'/></svg>`,
   ppl:`<svg viewBox='0 0 24 24'><circle cx='9' cy='8' r='3.2'/><path d='M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M16 5a3 3 0 0 1 0 6M18 14.5c2 .6 3 2.4 3 5.5'/></svg>`,
@@ -166,6 +169,25 @@ function poolPage(){const s=SITE||{};const list=filterPool(PL.filter(p=>p.active
   return `<h2>Player pool</h2><p class='note'>${s.pool_season_num&&s.pool_season_num!=s.season_num?`These are Season ${s.pool_season_num} rosters until Season ${s.season_num} rosters are posted on blockey.net; the list updates by itself.`:`Everyone on a Season ${s.season_num} BHL roster.`} Points use league scoring: skaters get 10 per goal, 6 per assist, 1 per shot, +4/−4 for goals for/against on ice and 0.05 per touch. Goalies get 4 per save and −8 per goal against, and the goalie who played most of the game gets +8 for a win, −8 for a loss and +10 for a shutout. Stats from BHL box scores, last synced ${s.synced_at?when(s.synced_at):'never'}.</p>`
   +poolControls('p',PQ,PF,PS)+pbfCredit()+`<p class='note'>${plural(list.length,'player')}</p><div class='scroll'><table class='ptable'>${thead()}<tbody>${poolRows(list.slice(0,300))}</tbody></table></div>`}
 
+/* ---------- shop: coins from Bid Battle wins buy decorations and the custom-logo unlock ---------- */
+let SHOP={items:[],owned:new Set(),log:[],loaded:false};
+async function loadShop(){if(!sb)return;const [i,p,l]=await Promise.all([sb.from('shop_items').select('*').order('sort'),
+    ME?sb.from('purchases').select('item_id').eq('user_id',ME.id):Promise.resolve({data:[]}),
+    ME?sb.from('coin_log').select('*').eq('user_id',ME.id).order('at',{ascending:false}).limit(20):Promise.resolve({data:[]})]);
+  if(noteErr('shop',i,p,l)){SHOP={items:i.data||[],owned:new Set((p.data||[]).map(x=>x.item_id)),log:l.data||[],loaded:true}}soft()}
+function shopPage(){if(!SHOP.loaded){loadShop();return `<h2>Shop</h2><div class='empty'>Loading the shop…</div>`}
+  const coins=ME?ME.coins||0:0,mine=MYL[0]&&MYL[0].mine,me=ME&&ME.id;
+  const prev=()=>avatar(mine?mine.name:(ME?ME.username:'BFL'),mine&&mine.logo,'b');
+  const card=it=>{const own=SHOP.owned.has(it.id),eq=ME&&ME.decoration==it.id,short=it.price-coins,deco=it.kind=='decoration';
+    const btn=!ME?`<a class='btn' href='#/account'>Log in to buy</a>`:own?(deco?(eq?`<span class='pbadge'>Equipped</span><button class='mini' data-unequip>Take off</button>`:`<button class='primary' data-equip='${it.id}'>Equip</button>`):`<span class='pbadge'>Unlocked</span>`)
+      :`<button class='primary' data-buy='${it.id}' ${short>0?'disabled':''}>Buy for $${it.price}</button>${short>0?`<small class='note'>$${short} more needed</small>`:''}`;
+    return `<div class='scard ${eq?'eq':''}'><div class='sprev'>${deco?`<span class='deco deco-${it.id}'>${prev()}</span>`:`<span class='lockico'>${IC.lock}</span>`}</div><div class='sbody'><b>${esc(it.name)}</b><span class='note'>${esc(it.blurb)}</span><span class='sprice'>$${it.price}</span><div class='tools'>${btn}</div></div></div>`};
+  const un=SHOP.items.filter(x=>x.kind=='unlock'),de=SHOP.items.filter(x=>x.kind=='decoration');
+  return `<div class='shead'><div><h2>Shop</h2><p class='note'>Win a Bid Battle against at least one other player to earn $10. Spend it on decorations for your team pictures and on unlocks. These are virtual coins for fun, not real money.</p></div><div class='wallet'><span>Your coins</span><b>$${coins}</b><a href='#/games/bid'>Play Bid Battle →</a></div></div>`+msgHtml()
+   +`<h3>Unlocks</h3><div class='sgrid'>${un.map(card).join('')}</div>`
+   +`<h3>Avatar decorations</h3><p class='note'>A frame around your team picture on all your teams, in every league. You can own several and switch any time.</p><div class='sgrid'>${de.map(card).join('')}</div>`
+   +(ME&&SHOP.log.length?`<h3>Your coin history</h3><ul class='feed'>${SHOP.log.map(x=>`<li><span>${esc(x.reason)}</span><b class='${x.delta>0?'hot':''}'>${x.delta>0?'+':'−'}$${Math.abs(x.delta)}</b><small>${when(x.at)}</small></li>`).join('')}</ul>`:'')}
+
 /* ---------- account ---------- */
 let AMSG='';
 function accountPage(){
@@ -191,6 +213,13 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
   if(a=='create')doCreate();if(a=='lookup')lookup(($('#jcode')||{}).value);
   if(a=='login')doLogin();if(a=='register')doRegister();
   if(a=='logout'){await sb.auth.signOut();SES=ME=null;ADM=false;MYL=[];AMSG='Logged out.';render()}});
+document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-buy],[data-equip],[data-unequip]');if(!t||t.disabled)return;const d=t.dataset;
+  const it=id=>(SHOP.items.find(x=>x.id==id)||{}).name||'it';
+  let ok=null;
+  if(d.buy)ok=await rpc('buy_item',{p_item:d.buy},'You bought '+it(d.buy)+'.'+(d.buy=='logo'?' Change your logo from My team in any of your leagues.':' It’s on your team pictures now.'));
+  else if(d.equip)ok=await rpc('equip_decoration',{p_item:d.equip},it(d.equip)+' is on.');
+  else ok=await rpc('equip_decoration',{p_item:null},'Decoration taken off.');
+  if(ok){await loadSession();await loadShop();render()}});
 document.addEventListener('keydown',e=>{if(e.key!='Enter'||!e.target.id)return;const id=e.target.id;
   if(id=='jcode')lookup(e.target.value);if(id=='lp')doLogin()});
 document.addEventListener('input',e=>{const id=e.target.id;

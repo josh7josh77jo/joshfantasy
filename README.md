@@ -8,6 +8,7 @@ Fantasy hockey for the BHL (blockey.net). Anyone can create a private or open le
 - **Leagues**: private (invite code or link) or open (listed for anyone). The commissioner sets teams (2 to 16), roster size, draft type and time, and scoring.
 - **Draft**: snake (timed picks, the order flips each round) or auction (nominate and bid with a budget). The database runs the clock; if time runs out the best player available is picked or nominated.
 - **Season**: one fantasy week per BHL regular-season week. Lineups lock when a week starts (empty spots are filled with the team's best players). The last two weeks are playoffs (1v4, 2v3, then the final). Free agents and trades are open all season.
+- **Coins and shop** (`#/shop`, the coin button in the top right): winning a Bid Battle against at least one other player pays $10 virtual coins (paid by a database trigger, once per game). Coins buy avatar decorations (a frame on your team pictures in every league) and the $30 unlock that lets you change your team logo. Items and prices are in the `shop_items` table.
 - **Minigames**: Bid Battle, one shared game for everyone, run by a site admin. Players who can come up: BHL players with more than 3 games last season, plus the NAMHL's top 10 point-getters this season (goals + assists, regular season; kept current by bhl-engine). The database refuses to start a game with anyone else.
 
 ## Scoring
