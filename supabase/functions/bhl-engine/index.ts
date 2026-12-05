@@ -27,9 +27,9 @@ async function get(path: string) {
 
 // ---------- Scoring ----------
 // Skaters: 10 per goal, 6 per assist, +4 per goal for on ice, -4 per goal against on ice, 1 per shot on goal, 0.05 per touch.
-// Goalies: 4 per save, -8 per goal against. The starter (most ice time) also gets 8 for starting, 12 for a win, 15 for a shutout.
+// Goalies: 4 per save, -8 per goal against. The goalie who played most of the game also gets +8 for a win, -8 for a loss, +10 for a shutout.
 const SK = { g: 10, a: 6, gf: 4, ga: -4, sog: 1, tou: 0.05 };
-const GO = { sv: 4, ga: -8, start: 8, win: 12, so: 15 };
+const GO = { sv: 4, ga: -8, win: 8, loss: -8, so: 10 };
 function scoreGame(b: Any) {
   const gd = b.gameData, out: Any[] = [];
   if (!gd || !Array.isArray(gd.teams) || gd.teams.length !== 2) return out;
@@ -54,7 +54,7 @@ function scoreGame(b: Any) {
       const isMain = main && (main.username || main.name) === (g.username || g.name);
       const win = t.gf > o.gf, so = isMain && o.gf === 0;
       const l = { sv: n(g.sv), sa: n(g.sa), ga: n(g.ga), toi: n(g.toi), w: isMain && win ? 1 : 0, l: isMain && !win ? 1 : 0, so: so ? 1 : 0 };
-      out.push({ name, g: true, team: t.ab, opp: o.ab, line: l, pts: r2((isMain ? GO.start + (win ? GO.win : 0) + (so ? GO.so : 0) : 0) + GO.sv * l.sv + GO.ga * l.ga) });
+      out.push({ name, g: true, team: t.ab, opp: o.ab, line: l, pts: r2((isMain ? (win ? GO.win : GO.loss) + (so ? GO.so : 0) : 0) + GO.sv * l.sv + GO.ga * l.ga) });
     }
   });
   return out;
