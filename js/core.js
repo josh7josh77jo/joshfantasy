@@ -30,7 +30,10 @@ const POSL={F:'Forward',D:'Defense',G:'Goalie'};
 const bhlLogo=ab=>ab&&BLG[ab]?`<img class='blg' src='${BLG[ab]}' alt='' loading='lazy'>`:'';
 /* a team picture wrapped in its owner's shop decoration, if they have one equipped */
 function decorate(uid,html){const d=(PROFILES[uid]||{}).decoration;return d&&/^[a-z]+$/.test(d)?`<span class='deco deco-${d}'>${html}</span>`:html}
-function avatar(name,logo,cls){if(logo)return `<img class='lg ${cls||''}' src='${esc(logo)}' alt=''>`;
+/* BHL logo presets (from the bhl-logos store) get an automatic outline around the logo's shape */
+const isBhlLogo=u=>/\/bhl-logos\//.test(String(u||''));
+function avatar(name,logo,cls){if(logo&&isBhlLogo(logo))return `<span class='lg bhlpic ${cls||''}'><img src='${esc(logo)}' alt='' loading='lazy'></span>`;
+  if(logo)return `<img class='lg ${cls||''}' src='${esc(logo)}' alt=''>`;
   const ini=String(name||'?').replace(/[^A-Za-z0-9 ]/g,'').split(' ').filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'?';
   let h=0;for(const c of String(name))h=(h*31+c.charCodeAt(0))%360;
   return `<span class='lg av ${cls||''}' style='--h:${h}'>${esc(ini)}</span>`}
