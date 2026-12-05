@@ -120,11 +120,6 @@ details.wk{margin-bottom:10px}
 .pbf{display:grid;line-height:1.15}.pbf b{font:850 15px var(--disp)}.pbf small{color:var(--mute);font-size:11px;font-weight:600}
 abbr[title]{text-decoration:none}
 
-/* text logo: a teal-to-red border that travels around the badge */
-@property --bfl-a{syntax:'<angle>';inherits:false;initial-value:0deg}
-.bfl{display:inline-grid;place-items:center;height:34px;padding:0 10px;border-radius:10px;font:900 15px/1 var(--disp);letter-spacing:.02em;color:#fff;
-  background:linear-gradient(#0b0e11,#0b0e11) padding-box,conic-gradient(from var(--bfl-a),var(--teal),var(--red),var(--teal)) border-box;
-  border:2px solid transparent;box-shadow:0 8px 18px rgba(0,0,0,.28);animation:bfl-spin 4s linear infinite}
-@keyframes bfl-spin{to{--bfl-a:360deg}}
-@media (prefers-reduced-motion:reduce){.bfl{animation:none}}
+/* BFL logo: letters, stick and puck in a teal-to-red gradient that keeps turning (the animation is in the SVG) */
+.bfl-logo{height:38px;width:auto;flex:none;overflow:visible;filter:drop-shadow(0 4px 10px rgba(0,0,0,.35))}
 .brand b{font-size:18px}

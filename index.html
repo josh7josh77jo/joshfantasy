@@ -8,13 +8,13 @@
 <link rel="icon" href="logos/bfl.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=38">
-<link rel="stylesheet" href="css/menu.css?v=38">
+<link rel="stylesheet" href="css/app.css?v=39">
+<link rel="stylesheet" href="css/menu.css?v=39">
 </head>
 <body>
 <div class="app">
 <header class="side">
-<a class="brand" href="#/" aria-label="Blockey Fantasy League, home"><span class="bfl" aria-hidden="true">BFL</span><b>Blockey Fantasy League</b></a>
+<a class="brand" href="#/" aria-label="Blockey Fantasy League, home"><svg class="bfl-logo" viewBox="10 22 86 58" aria-hidden="true"><defs><linearGradient id="bflg" gradientUnits="userSpaceOnUse" x1="10" y1="50" x2="96" y2="50"><stop offset="0" stop-color="#2fd8e3"/><stop offset=".5" stop-color="#ec3850"/><stop offset="1" stop-color="#2fd8e3"/><animateTransform attributeName="gradientTransform" type="rotate" from="0 53 50" to="360 53 50" dur="4s" repeatCount="indefinite"/></linearGradient></defs><text x="49" y="58" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-weight="900" font-size="38" letter-spacing="-2" fill="url(#bflg)">BFL</text><path d="M18 71 H70 Q76 71 80 65" stroke="url(#bflg)" stroke-width="6" fill="none" stroke-linecap="round"/><ellipse cx="87" cy="72" rx="6.5" ry="4.2" fill="url(#bflg)"/></svg><b>Blockey Fantasy League</b></a>
 <a class="wkpill" href="#/"><span id="wk">Loading…</span></a>
 <a id="who" href="#/account"></a>
 </header>
@@ -22,10 +22,12 @@
 <main id="view"></main>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="js/core.js?v=38"></script>
-<script src="js/league.js?v=38"></script>
-<script src="js/draft.js?v=38"></script>
-<script src="js/bid.js?v=38"></script>
-<script src="js/main.js?v=38"></script>
+<script src="js/core.js?v=39"></script>
+<script src="js/league.js?v=39"></script>
+<script src="js/draft.js?v=39"></script>
+<script src="js/bid.js?v=39"></script>
+<script src="js/main.js?v=39"></script>
+<script>/* hold the logo still for people who ask their device to reduce motion */
+if(matchMedia("(prefers-reduced-motion: reduce)").matches)document.querySelectorAll("svg.bfl-logo").forEach(s=>s.pauseAnimations&&s.pauseAnimations());</script>
 </body>
 </html>
