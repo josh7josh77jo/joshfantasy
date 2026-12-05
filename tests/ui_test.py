@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MOCK = open(os.path.join(ROOT, 'tests', 'mock_supabase.js')).read()
 OUT = os.path.join(ROOT, 'tests', 'shots'); os.makedirs(OUT, exist_ok=True)
-pages = sys.argv[1:] or ['#/', '#/leagues', '#/create', '#/find', '#/join/ABC12C', '#/games', '#/games/bid', '#/shop', '#/players', '#/account',
+pages = sys.argv[1:] or ['#/', '#/leagues', '#/create', '#/find', '#/join/ABC12C', '#/games', '#/games/bid', '#/games/pickem', '#/shop', '#/players', '#/account',
   '#/l/A/home', '#/l/A/matchup', '#/l/A/schedule', '#/l/A/team', '#/l/A/players', '#/l/A/trades', '#/l/A/settings', '#/l/A/draft',
   '#/l/B/draft', '#/l/B/home', '#/l/C/home', '#/l/C/settings', '#/l/D/draft']
 errs = []

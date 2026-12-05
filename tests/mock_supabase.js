@@ -16,6 +16,13 @@ const D={
  shop_items:[['logo','unlock','Custom team logo',30],['teal','decoration','Teal Ring',10],['red','decoration','Red Ring',10],['ice','decoration','Ice',20],['gold','decoration','Gold',25],['flame','decoration','Flame',30],['spin','decoration','BFL Spin',40],['champion','decoration','Champion',50]].map(([id,kind,name,price],i)=>({id,kind,name,price,blurb:'A frame.',sort:i})),
  purchases:[{user_id:'u1',item_id:'spin'},{user_id:'u1',item_id:'teal'}],
  coin_log:[{id:1,user_id:'u1',delta:10,reason:'Won Bid Battle',at:iso(now)}],
+ pickem_games:[['p1','Week 1',1,-50,'MIN','CGY',3,1,'MIN',true],['p2','Week 1',1,-49,'BOS','NYC',1,2,'NYC',true],['p3','Week 1',1,-48,'PHI','TOR',4,0,'PHI',true],
+   ['p4','Week 2',2,20,'MIN','BOS',null,null,null,false],['p5','Week 2',2,21,'CGY','PHI',null,null,null,false],['p6','Week 2',2,-1,'NYC','TOR',null,null,null,false]]
+   .map(([game_id,label,sort,h,home,away,home_score,away_score,winner,final])=>({game_id,season_num:30,label,sort,starts_at:iso(now+h*36e5),home,away,home_score,away_score,winner,final})),
+ pickem_picks:[{user_id:'u1',game_id:'p1',team:'MIN',correct:true},{user_id:'u1',game_id:'p2',team:'BOS',correct:false},{user_id:'u1',game_id:'p3',team:'PHI',correct:true},{user_id:'u1',game_id:'p4',team:'BOS',correct:null}],
+ pickem_board:[{season_num:30,label:'Week 1',sort:1,user_id:'u1',picks:3,correct:2},{season_num:30,label:'Week 1',sort:1,user_id:'u2',picks:3,correct:3}],
+ pickem_split:[{game_id:'p1',team:'MIN',n:2},{game_id:'p1',team:'CGY',n:1},{game_id:'p6',team:'TOR',n:1}],
+ pickem_awards:[{season_num:30,label:'Week 1',user_id:'u2',kind:'week',coins:10,at:iso(now)},{season_num:30,label:'Week 1',user_id:'u2',kind:'perfect',coins:10,at:iso(now)}],
  game_players:[{id:'u1',money:16,picks:[1],pos:{}},{id:'u2',money:20,picks:[],pos:{}}],game_votes:[]};
 let tid=1;
 for(const l of D.leagues){const n=l.id=='C'?2:4;for(let k=0;k<n;k++)D.teams.push({id:tid++,league_id:l.id,user_id:prof[k].id,name:prof[k].username+' '+l.id,logo:null,budget:l.id=='D'?150:0,lineup:[],joined_at:iso(now)})}

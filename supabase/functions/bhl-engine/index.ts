@@ -6,6 +6,7 @@
 //   - every box-score line of the season, scored with the league's scoring rules
 //   - Pro Blockey Focus positional grades (problockeyfocus.com/rankings), twice a day
 //   - the NAMHL's top 10 point-getters (for the Bid Battle minigame), hourly
+//   - Pick'em: the season's games once their teams are on the schedule, and their results, hourly
 // The database then locks lineups, totals points, finishes weeks, sets playoffs and crowns champions.
 const API = "https://blockey.net/api";
 const cors = {
@@ -123,6 +124,40 @@ async function namhlTop() {
   return { top, season: seasonNum(cur) };
 }
 
+// "2026-12-04" + "19:30" (blockey.net times are US Eastern) -> an exact moment
+function etMoment(date: string, time: string) {
+  const [y, m, d] = date.split("-").map(Number), [hh, mm] = (time || "00:00").split(":").map(Number);
+  const tz = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", timeZoneName: "short" })
+    .formatToParts(new Date(Date.UTC(y, m - 1, d, 17))).find((p) => p.type === "timeZoneName")?.value;
+  const off = tz === "EDT" ? 4 : 5;
+  return new Date(Date.UTC(y, m - 1, d, hh + off, mm || 0)).toISOString();
+}
+const labelSort = (l: string) => { const w = /Week\s*(\d+)/i.exec(l), r = /Round\s*(\d+)/i.exec(l); return w ? +w[1] : r ? 100 + +r[1] : 50; };
+
+// Pick'em games: every scheduled game with both teams set, with its result from the box scores (matched by game id,
+// or by date and the two teams).
+function pickemGames(games: Any[], boxes: Any[], team: (id: unknown) => string | null) {
+  const byId = new Map<string, Any>(), byKey = new Map<string, Any>();
+  for (const b of boxes) {
+    const h = team(b.home_team_id || b.homeTeamId), a = team(b.away_team_id || b.awayTeamId);
+    const hs = b.home_score ?? b.homeScore ?? b.homeScoreParsed, as = b.away_score ?? b.awayScore ?? b.awayScoreParsed;
+    if (!h || !a || hs == null || as == null) continue;
+    const r = { h, a, hs: +hs, as: +as };
+    if (b.game_id || b.gameId) byId.set(String(b.game_id || b.gameId), r);
+    byKey.set(`${b.game_date}|${[h, a].sort().join("|")}`, r);
+  }
+  const out: Any[] = [];
+  for (const g of games) {
+    const home = team(g.home_team_id), away = team(g.away_team_id), label = String(g.week_label || "");
+    if (!home || !away || home === away || !g.game_date || !g.game_time || isBreak(label)) continue;
+    const r = byId.get(String(g.id)) || byKey.get(`${g.game_date}|${[home, away].sort().join("|")}`);
+    let hs = null, as = null, winner = null;
+    if (r) { hs = r.h === home ? r.hs : r.as; as = r.h === home ? r.as : r.hs; winner = hs > as ? home : as > hs ? away : null; }
+    out.push({ id: String(g.id), label, sort: labelSort(label), starts_at: etMoment(g.game_date, g.game_time), home, away, hs, as, winner, final: !!r });
+  }
+  return out;
+}
+
 async function sync(force: boolean) {
   const base = Deno.env.get("SUPABASE_URL")!, key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   const auth = { Authorization: `Bearer ${key}`, apikey: key, "Content-Type": "application/json" };
@@ -176,10 +211,11 @@ async function sync(force: boolean) {
   }
 
   // ---- the fantasy season: weeks and box scores
-  let weeks: Any[] = [], lines: Any[] = [], phase = "offseason", curWeek = 0, stats = false;
+  let weeks: Any[] = [], lines: Any[] = [], phase = "offseason", curWeek = 0, stats = false, tgtGames: Any[] = [], tgtBoxes: Any[] | null = null;
   let note = tgt ? "" : `Season ${target} isn't on blockey.net yet. The player pool uses Season ${target - 1} rosters until it is.`;
   if (tgt) {
     const games: Any[] = (await get("/games?season_id=" + encodeURIComponent(tgt.id))).games || [];
+    tgtGames = games;
     weeks = weeksOf(games);
     if (!weeks.length) note = `Season ${target} is on blockey.net, but its schedule isn't posted yet.`;
     else {
@@ -188,6 +224,7 @@ async function sync(force: boolean) {
       curWeek = weeks.filter((w) => w.starts_on <= today).length;
       const wk = new Map(weeks.map((w) => [w.bhl_week, w.week]));
       const boxes: Any[] = (await get("/box-scores?season_id=" + encodeURIComponent(tgt.id))).box_scores || [];
+      tgtBoxes = boxes;
       for (const b of boxes) {
         const label = String(b.week_label || ""), m = /Week\s*(\d+)/i.exec(label);
         if (!m || isBreak(label) || b.is_playoff_game || !wk.has(+m[1])) continue;
@@ -221,10 +258,23 @@ async function sync(force: boolean) {
     namhl = rn.ok ? { season: nt.season, top: nt.top.map((x: Any) => `${x.name} ${x.p}`) } : "save failed: " + rn.status;
   } catch (e) { namhl = "skipped: " + String(e); }
 
+  // ---- Pick'em: games appear once the schedule lists their teams (never stops the rest of the sync)
+  let pickem: Any = "no Season " + target + " schedule yet";
+  if (tgt) {
+    try {
+      if (tgtGames.some((g) => bhlTeam(g.home_team_id) && bhlTeam(g.away_team_id))) {
+        const boxes = tgtBoxes ?? ((await get("/box-scores?season_id=" + encodeURIComponent(tgt.id))).box_scores || []);
+        const pg = pickemGames(tgtGames, boxes, bhlTeam);
+        const rp = await fetch(`${base}/rest/v1/rpc/engine_pickem`, { method: "POST", headers: auth, body: JSON.stringify({ p: { season: target, games: pg, complete: true } }) });
+        pickem = rp.ok ? await rp.json() : "save failed: " + rp.status;
+      }
+    } catch (e) { pickem = "skipped: " + String(e); }
+  }
+
   const r = await fetch(`${base}/rest/v1/rpc/engine_sync`, { method: "POST", headers: auth, body: JSON.stringify({ p: body }) });
   const out = await r.text();
   if (!r.ok) throw new Error("engine_sync: " + r.status + " " + out);
-  return { synced: JSON.parse(out), pool: pool.length, poolSeason: poolNum, last: last ? last.length : "kept", weeks: weeks.length, lines: lines.length, phase, note, pbf, namhl };
+  return { synced: JSON.parse(out), pool: pool.length, poolSeason: poolNum, last: last ? last.length : "kept", weeks: weeks.length, lines: lines.length, phase, note, pbf, namhl, pickem };
 }
 
 Deno.serve(async (req) => {

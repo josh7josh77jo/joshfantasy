@@ -72,6 +72,7 @@ let ROUTE={};
 function parse(){const h=(location.hash||'#/').replace(/^#\/?/,'').split('/').map(decodeURIComponent);
   if(h[0]=='l'&&h[1])return{page:'league',id:h[1],tab:h[2]||'home',arg:h[3]};
   if(h[0]=='games'&&h[1]=='bid')return{page:'bid'};
+  if(h[0]=='games'&&h[1]=='pickem')return{page:'pickem'};
   return{page:h[0]||'home',arg:h[1]}}
 const go=h=>{location.hash=h};
 function navHtml(){
@@ -79,13 +80,13 @@ function navHtml(){
   if(ROUTE.page=='league'){const b='#/l/'+ROUTE.id+'/',t=ROUTE.tab,L=LG&&LG.league;
     const tabs=[['home','Overview'],['matchup','Matchup'],['schedule','Schedule'],['team','My team'],['players','Players'],['draft','Draft'],['trades','Trades'+(LG&&LG.pendingIn?' ('+LG.pendingIn+')':'')],['settings','League']];
     return a('#/','← Menu',false)+tabs.filter(([k])=>!(L&&L.status=='setup'&&(k=='matchup'||k=='trades'))).map(([k,l])=>a(b+k,l,t==k)).join('')}
-  const p=ROUTE.page;return [['#/','Home','home'],['#/leagues','Leagues','leagues'],['#/games','Minigames','games'],['#/players','Players','players'],['#/account',ME?'Account':'Log in','account']].map(([h,l,k])=>a(h,l,p==k||(k=='leagues'&&['create','find','join'].includes(p))||(k=='games'&&p=='bid'))).join('')}
+  const p=ROUTE.page;return [['#/','Home','home'],['#/leagues','Leagues','leagues'],['#/games','Minigames','games'],['#/players','Players','players'],['#/account',ME?'Account':'Log in','account']].map(([h,l,k])=>a(h,l,p==k||(k=='leagues'&&['create','find','join'].includes(p))||(k=='games'&&(p=='bid'||p=='pickem')))).join('')}
 function topHtml(){const s=SITE;const lab=!s?'':s.phase=='regular'?`S${s.season_num} · Week ${s.cur_week} of ${s.total_weeks}`:s.phase=='preseason'?`S${s.season_num} · Preseason`:s.phase=='done'?`S${s.season_num} · Season over`:`S${s.season_num} · Offseason`;
   $('#wk').textContent=lab;$('#who').textContent=ME?ME.username:'Not signed in';
   const c=$('#coins');if(c){c.hidden=!ME;if(ME){c.innerHTML=`<svg viewBox='0 0 24 24' aria-hidden='true'><circle cx='12' cy='12' r='9'/><path d='M12 7v10M9.5 9.5c0-1.2 1.1-2 2.5-2s2.5.7 2.5 1.8c0 2.7-5 1.5-5 4.3 0 1.1 1.1 1.9 2.5 1.9s2.5-.8 2.5-2'/></svg>$${ME.coins||0}`;c.setAttribute('aria-label','$'+(ME.coins||0)+' coins. Open the shop');c.classList.toggle('on',ROUTE.page=='shop')}}}
 function view(){const r=ROUTE;
   if(r.page=='league')return leaguePage();
-  return ({home,shop:shopPage,leagues:leaguesPage,create:createPage,find:findPage,join:joinPage,games:gamesPage,bid:()=>bidPage()+posMenu(),players:poolPage,account:accountPage}[r.page]||home)()}
+  return ({home,shop:shopPage,leagues:leaguesPage,create:createPage,find:findPage,join:joinPage,games:gamesPage,bid:()=>bidPage()+posMenu(),pickem:()=>pickemPage(),players:poolPage,account:accountPage}[r.page]||home)()}
 function render(){ROUTE=parse();if(typeof syncMe=='function')syncMe();const a=document.activeElement,id=a&&a.id,ss=a&&a.selectionStart,se=a&&a.selectionEnd;
   $('#nav').innerHTML=navHtml();topHtml();$('#view').innerHTML=errBanner()+view();
   if(id){const n=document.getElementById(id);if(n&&n!==document.body){n.focus();try{if(ss!=null)n.setSelectionRange(ss,se)}catch(e){}}}}
