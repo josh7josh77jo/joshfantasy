@@ -46,7 +46,7 @@ async function loadSession(){if(!sb)return;
   if(SES&&!ME&&PROFILES[SES.id]&&PROFILES[SES.id].kicked){await sb.auth.signOut();SES=null}}
 async function loadSite(){if(!sb)return;
   const [s,p,t]=await Promise.all([sb.from('site_state').select('*').eq('id',1).maybeSingle(),
-    sb.from('bhl_players').select('id,name,goalie,pos,team,active,last_gp,last_pts,last_line,pbf_grade,pbf_off,pbf_def,pbf_poss,pbf_pos,pbf_rank').order('last_pts',{ascending:false}),
+    sb.from('bhl_players').select('id,name,goalie,pos,team,active,last_gp,last_pts,last_line,pbf_grade,pbf_off,pbf_def,pbf_poss,pbf_pos,pbf_rank,namhl_rank,namhl_line').order('last_pts',{ascending:false}),
     sb.from('player_totals').select('*')]);
   noteErr('season',s,p,t);
   if(!s.error)SITE=s.data;

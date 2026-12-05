@@ -5,6 +5,7 @@
 //   - the season's weeks (BHL regular-season weeks, All-Star break skipped)
 //   - every box-score line of the season, scored with the league's scoring rules
 //   - Pro Blockey Focus positional grades (problockeyfocus.com/rankings), twice a day
+//   - the NAMHL's top 10 point-getters (for the Bid Battle minigame), hourly
 // The database then locks lineups, totals points, finishes weeks, sets playoffs and crowns champions.
 const API = "https://blockey.net/api";
 const cors = {
@@ -99,6 +100,29 @@ async function pbfRankings() {
   return { players, season };
 }
 
+// ---------- NAMHL top 10 point-getters (goals + assists, regular season, current NAMHL season) ----------
+async function namhlTop() {
+  const all: Any[] = ((await get("/seasons")).seasons || []).filter((s: Any) => s.league_id === "NAMHL");
+  const cur = all.sort((a, b) => seasonNum(b) - seasonNum(a))[0];
+  if (!cur) throw new Error("no NAMHL season");
+  const boxes: Any[] = (await get("/box-scores?season_id=" + encodeURIComponent(cur.id))).box_scores || [];
+  const t = new Map<string, Any>();
+  for (const b of boxes) {
+    const label = String(b.week_label || "");
+    if (b.is_playoff_game || isBreak(label) || !/Week\s*\d+/i.test(label)) continue;
+    for (const tm of (b.gameData && b.gameData.teams) || []) for (const p of tm.players || []) {
+      const name = String(p.username || p.name || "").trim();
+      if (!name) continue;
+      const x = t.get(name.toLowerCase()) || { name, team: String(tm.abbr || ""), gp: 0, g: 0, a: 0 };
+      x.gp++; x.g += n(p.g); x.a += n(p.a); x.team = String(tm.abbr || x.team);
+      t.set(name.toLowerCase(), x);
+    }
+  }
+  const top = [...t.values()].map((x) => ({ ...x, p: x.g + x.a }))
+    .sort((a, b) => b.p - a.p || b.g - a.g || a.name.localeCompare(b.name)).slice(0, 10).map((x, i) => ({ ...x, rank: i + 1 }));
+  return { top, season: seasonNum(cur) };
+}
+
 async function sync(force: boolean) {
   const base = Deno.env.get("SUPABASE_URL")!, key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   const auth = { Authorization: `Bearer ${key}`, apikey: key, "Content-Type": "application/json" };
@@ -189,10 +213,18 @@ async function sync(force: boolean) {
     } catch (e) { pbf = "skipped: " + String(e); }
   }
 
+  // ---- NAMHL top 10 for Bid Battle (never stops the rest of the sync)
+  let namhl: Any;
+  try {
+    const nt = await namhlTop();
+    const rn = await fetch(`${base}/rest/v1/rpc/engine_namhl`, { method: "POST", headers: auth, body: JSON.stringify({ p: nt }) });
+    namhl = rn.ok ? { season: nt.season, top: nt.top.map((x: Any) => `${x.name} ${x.p}`) } : "save failed: " + rn.status;
+  } catch (e) { namhl = "skipped: " + String(e); }
+
   const r = await fetch(`${base}/rest/v1/rpc/engine_sync`, { method: "POST", headers: auth, body: JSON.stringify({ p: body }) });
   const out = await r.text();
   if (!r.ok) throw new Error("engine_sync: " + r.status + " " + out);
-  return { synced: JSON.parse(out), pool: pool.length, poolSeason: poolNum, last: last ? last.length : "kept", weeks: weeks.length, lines: lines.length, phase, note, pbf };
+  return { synced: JSON.parse(out), pool: pool.length, poolSeason: poolNum, last: last ? last.length : "kept", weeks: weeks.length, lines: lines.length, phase, note, pbf, namhl };
 }
 
 Deno.serve(async (req) => {
