@@ -29,7 +29,9 @@ function until(ts){let s=Math.max(0,Math.round((Date.parse(ts)-NOW())/1000));con
 const POSL={F:'Forward',D:'Defense',G:'Goalie'};
 const bhlLogo=ab=>ab&&BLG[ab]?`<img class='blg' src='${BLG[ab]}' alt='' loading='lazy'>`:'';
 /* a team picture wrapped in its owner's shop decoration, if they have one equipped */
-function decorate(uid,html){const d=(PROFILES[uid]||{}).decoration;return d&&/^[a-z]+$/.test(d)?`<span class='deco deco-${d}'>${html}</span>`:html}
+function decorate(uid,html){const d=(PROFILES[uid]||{}).decoration;if(!d||!/^[a-z]+$/.test(d))return html;
+  /* on a BHL logo preset the decoration becomes a glowing outline around the logo's shape instead of a square frame */
+  return `<span class='deco deco-${d}${html.includes('bhlpic')?' onlogo':''}'>${html}</span>`}
 /* BHL logo presets (from the bhl-logos store) get an automatic outline around the logo's shape */
 const isBhlLogo=u=>/\/bhl-logos\//.test(String(u||''));
 function avatar(name,logo,cls){if(logo&&isBhlLogo(logo))return `<span class='lg bhlpic ${cls||''}'><img src='${esc(logo)}' alt='' loading='lazy'></span>`;

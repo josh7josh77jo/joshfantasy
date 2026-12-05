@@ -238,9 +238,31 @@ abbr[title]{text-decoration:none}
 .tpic{display:flex;gap:14px;align-items:center;padding:16px;border:1px solid var(--line);border-radius:var(--r);background:var(--card)}
 .tpb{display:grid;gap:2px;min-width:0}.tpb b{font:800 16px var(--disp)}.tpb .tools{margin:8px 0 0}
 
-/* BHL logo presets as team pictures: dark tile, logo outlined in white like a sticker */
-.lg.bhlpic{display:inline-grid;place-items:center;border-radius:10px;background:radial-gradient(circle at 50% 35%,#18212a,#0a0e12 75%);overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
-.lg.bhlpic img{width:78%;height:78%;object-fit:contain;
-  filter:drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff) drop-shadow(0 2px 3px rgba(0,0,0,.6))}
-.lg.bhlpic.h img,.sprev .lg.bhlpic img,.tpic .lg.bhlpic img{filter:drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff) drop-shadow(0 3px 4px rgba(0,0,0,.6))}
-.deco>.lg.bhlpic{border-radius:11px}
+/* BHL logo presets as team pictures: no tile, see-through background, an outline traced around the logo's shape.
+   The outline is white, or takes the colour and glow of your equipped decoration (Neon Teal = pulsing teal outline). */
+@property --oc{syntax:'<color>';inherits:true;initial-value:#ffffff}
+@property --og{syntax:'<color>';inherits:true;initial-value:transparent}
+@property --gb{syntax:'<length>';inherits:true;initial-value:0px}
+.lg.bhlpic{display:inline-grid;place-items:center;background:none;overflow:visible;--ow:1px}
+.lg.bhlpic.h,.sprev .lg.bhlpic,.tpic .lg.bhlpic{--ow:1.5px}
+.lg.bhlpic img{width:86%;height:86%;object-fit:contain;
+  filter:drop-shadow(var(--ow) 0 0 var(--oc)) drop-shadow(calc(-1*var(--ow)) 0 0 var(--oc)) drop-shadow(0 var(--ow) 0 var(--oc)) drop-shadow(0 calc(-1*var(--ow)) 0 var(--oc)) drop-shadow(0 0 var(--gb) var(--og))}
+/* decoration on a logo: no frame, just the outline */
+.deco.onlogo{background:none!important;box-shadow:none!important;padding:2px;animation:none!important}
+.deco.onlogo>.lg{border-radius:0}
+.deco-teal.onlogo::before,.deco-red.onlogo::before,.deco-spin.onlogo::before,.deco-electric.onlogo::after{display:none}
+.deco-teal.onlogo{--oc:#2fd8e3;--og:#2fd8e3;animation:og-pulse 2.2s ease-in-out infinite!important}
+.deco-red.onlogo{--oc:#ec3850;--og:#ec3850;animation:og-pulse 2.2s ease-in-out infinite!important}
+.deco-ice.onlogo{--oc:#e6f9ff;--og:#7fd3f7;--gb:6px}
+.deco-gold.onlogo{--oc:#f9e27d;--og:#c8902b;animation:og-shine 2.6s ease-in-out infinite!important}
+.deco-flame.onlogo{--oc:#ffb347;--og:#ff4d1a;animation:og-flicker .8s ease-in-out infinite alternate!important}
+.deco-electric.onlogo{--oc:#e8ffff;--og:#3fb7ff;--gb:5px;animation:zap 3s steps(1) infinite!important}
+.deco-spin.onlogo{--og:#2fd8e3;--gb:6px;animation:og-swap 2.6s linear infinite!important}
+.deco-champion.onlogo{--oc:#ffe066;--og:#ffb800;--gb:7px}
+.deco-galaxy.onlogo{--oc:#d9c2ff;--og:#7a2bd6;--gb:8px}
+@keyframes og-pulse{0%,100%{--gb:2px}50%{--gb:9px}}
+@keyframes og-shine{0%,100%{--oc:#f9e27d;--gb:3px}50%{--oc:#fff6c8;--gb:8px}}
+@keyframes og-flicker{from{--oc:#ffb347;--gb:4px}to{--oc:#ffd26b;--gb:10px}}
+@keyframes og-swap{0%,100%{--oc:#2fd8e3;--og:#2fd8e3}50%{--oc:#ec3850;--og:#ec3850}}
+@media (prefers-reduced-motion:reduce){.deco.onlogo{animation:none!important}}
+.deco-ice.onlogo::after{top:-3px;right:-3px}
