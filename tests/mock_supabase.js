@@ -13,7 +13,7 @@ const D={
  leagues:[L('A','season'),L('B','drafting'),L('C','setup'),L('D','drafting',{draft_type:'auction'})],
  teams:[],rosters:[],draft_state:[],draft_picks:[],week_lineups:[],matchups:[],trades:[],league_log:[{league_id:'A',at:iso(now),text:'cga1 created the league.'}],
  game_state:[{id:1,status:'bidding',ord:[1,2,3,4],rnd:1,cur_bid:3,cur_bidder:'u2',ends_at:now+15000,total_rounds:8,round_ms:15000,log:[{pid:1,w:'u1',price:4}],paused:false,start_money:20,snipe_ms:20000,winner:null,votes_in:0,gap_until:null}],
- shop_items:[['logo','unlock','Custom team logo',30],['teal','decoration','Teal Ring',10],['red','decoration','Red Ring',10],['ice','decoration','Ice',20],['gold','decoration','Gold',25],['flame','decoration','Flame',30],['spin','decoration','BFL Spin',40],['champion','decoration','Champion',50]].map(([id,kind,name,price],i)=>({id,kind,name,price,blurb:'A frame.',sort:i})),
+ shop_items:[['logo','unlock','Custom team logo',30],['teal','decoration','Neon Teal',10],['red','decoration','Neon Red',10],['ice','decoration','Frostbite',20],['gold','decoration','Gilded',25],['flame','decoration','Inferno',30],['electric','decoration','Overcharged',35],['spin','decoration','BFL Spin',40],['champion','decoration','Champion',50],['galaxy','decoration','Galaxy',60]].map(([id,kind,name,price],i)=>({id,kind,name,price,blurb:'A frame.',sort:i})),
  purchases:[{user_id:'u1',item_id:'spin'},{user_id:'u1',item_id:'teal'}],
  coin_log:[{id:1,user_id:'u1',delta:10,reason:'Won Bid Battle',at:iso(now)}],
  pickem_games:[['p1','Week 1',1,-50,'MIN','CGY',3,1,'MIN',true],['p2','Week 1',1,-49,'BOS','NYC',1,2,'NYC',true],['p3','Week 1',1,-48,'PHI','TOR',4,0,'PHI',true],

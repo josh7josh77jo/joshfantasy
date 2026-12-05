@@ -202,7 +202,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
 document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset||!t.dataset.logoteam||!t.files||!t.files[0])return;
   try{const u=await shrinkImg(t.files[0]);if(await rpc('set_team_logo',{p_team:+t.dataset.logoteam,p_logo:u},'Logo saved.'))await afterLogo()}catch(x){flash('Couldn’t read that image. Try a PNG or JPG.')}});
 document.addEventListener('keydown',e=>{if(e.key=='Escape'&&LOGOTEAM!=null){LOGOTEAM=null;render()}});
-function teamPics(){const can=ME&&(ME.logo_unlocked||ADM);
+function teamPics(){const can=ME&&(ME.logo_unlocked);
   if(!MYL.length)return `<h3>Your team pictures</h3><div class='empty'>You're not on a team yet. Join or create a league first.</div>`;
   return `<h3>Your team pictures</h3><p class='note'>${can?'Change the picture for each of your teams.':'Changing team pictures is a $30 unlock in the <a href="#/shop">shop</a>. You earn coins from Bid Battle wins and Pick’em.'} Your avatar decoration from the shop shows on all of them.</p>
   <div class='tpics'>${MYL.map(l=>{const t=l.mine;return `<div class='tpic'>${decorate(ME.id,avatar(t.name,t.logo,'h'))}<div class='tpb'><b>${esc(t.name)}</b><a class='note' href='#/l/${l.id}/team/${t.id}'>${esc(l.name)}</a>
