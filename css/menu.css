@@ -1,4 +1,4 @@
-/* Josh Fantasy League: styles for the main menu, leagues and draft rooms (uses the tokens in app.css). */
+/* Blockey Fantasy League: styles for the main menu, leagues and draft rooms (uses the tokens in app.css). */
 .side{display:flex}
 #who{order:3;color:var(--mute);font:600 12px var(--disp);text-decoration:none;white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis}
 #who:hover{color:var(--fg)}
@@ -119,3 +119,8 @@ details.wk{margin-bottom:10px}
 .errbar{display:grid;gap:4px;margin:8px 0 18px;padding:14px 18px;border:1px solid rgba(236,56,80,.5);border-radius:var(--r);background:var(--red-soft);color:#ffd3d9;font-size:14px}.errbar small{color:#ff9aa8;font-size:12px}
 .pbf{display:grid;line-height:1.15}.pbf b{font:850 15px var(--disp)}.pbf small{color:var(--mute);font-size:11px;font-weight:600}
 abbr[title]{text-decoration:none}
+
+/* text logo */
+.bfl{display:inline-grid;place-items:center;height:34px;padding:0 10px;border-radius:10px;font:900 15px/1 var(--disp);letter-spacing:.02em;color:#fff;
+  background:linear-gradient(#0b0e11,#0b0e11) padding-box,linear-gradient(135deg,var(--teal),var(--red)) border-box;border:2px solid transparent;box-shadow:0 8px 18px rgba(0,0,0,.28)}
+.brand b{font-size:18px}

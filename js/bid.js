@@ -1,4 +1,4 @@
-/* Josh Fantasy League: minigames. Bid Battle is one shared game for everyone on the site; a site admin runs it. */
+/* Blockey Fantasy League: minigames. Bid Battle is one shared game for everyone on the site; a site admin runs it. */
 let GS=null,GP=[],GV=[],GERR=false,GINIT=false,GR=8,GSS=20,GM=20,GSN=20,GPOOL='all',GCONF='',GLAST=0,GPM=null,GPHASE='';const GASK=new Set();
 const POSN={W:'Winger',C:'Center',D:'Defender',G:'Goalie'},SLOTS=['W','C','D','G'];
 const gname=id=>{const p=pl(id);return p?esc(p.name):'Player'};

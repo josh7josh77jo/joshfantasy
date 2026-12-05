@@ -1,4 +1,4 @@
-/* Josh Fantasy League: core (data, accounts, routing, main menu, league finder, player pool). */
+/* Blockey Fantasy League: core (data, accounts, routing, main menu, league finder, player pool). */
 const SUPA_URL='https://rtojwnsdodcoyhlnuusy.supabase.co',SUPA_KEY='sb_publishable_U9VWezsVa5BKvYh_iSl3rg_mLDpqrtO';
 const STORE=SUPA_URL+'/storage/v1/object/public/bhl-logos/';
 let sb=null;try{sb=supabase.createClient(SUPA_URL,SUPA_KEY)}catch(e){}

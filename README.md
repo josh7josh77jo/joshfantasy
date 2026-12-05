@@ -1,4 +1,4 @@
-# Josh Fantasy League
+# Blockey Fantasy League
 
 Fantasy hockey for the BHL (blockey.net). Anyone can create a private or open league, draft (snake or auction), and the season runs by itself from BHL box scores.
 

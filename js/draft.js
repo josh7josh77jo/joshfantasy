@@ -1,4 +1,4 @@
-/* Josh Fantasy League: draft room (snake and auction). The database runs the clock; this page shows it. */
+/* Blockey Fantasy League: draft room (snake and auction). The database runs the clock; this page shows it. */
 let DQ='',DF='all',DS='last',DTICK=0,NOMBID=1;
 const dLeft=()=>{const d=LG&&LG.draft;if(!d)return 0;if(d.status=='paused')return Math.ceil((d.paused_left_ms||0)/1000);return d.deadline?Math.max(0,Math.ceil((Date.parse(d.deadline)-NOW())/1000)):0};
 function snakeOnClock(){const d=LG.draft,n=d.ord.length;if(!n)return null;const r=Math.floor(d.pick_no/n),i=d.pick_no%n;return d.ord[r%2?n-1-i:i]}

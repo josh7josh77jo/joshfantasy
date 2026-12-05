@@ -1,4 +1,4 @@
-/* Josh Fantasy League: one league (overview, matchup, schedule, team, free agents, trades, settings). */
+/* Blockey Fantasy League: one league (overview, matchup, schedule, team, free agents, trades, settings). */
 let LG=null,LBUSY=false;
 /* who you are in this league, worked out from your login every time the page draws */
 function syncMe(){if(!LG||!LG.teams)return;LG.my=ME?LG.teams.find(t=>t.user_id==ME.id)||null:null;LG.commish=!!ME&&!!LG.league&&(LG.league.owner==ME.id||ADM);
