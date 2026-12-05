@@ -34,16 +34,19 @@ const keysOf = (obj) => {
   const parts = [], body = obj.trim().slice(1, -1); let d = 0, cur = "";
   for (const ch of body) { if ("([{".includes(ch)) d++; if (")]}".includes(ch)) d--; if (ch === "," && d === 0) { parts.push(cur); cur = ""; } else cur += ch; }
   parts.push(cur);
-  return [...new Set(parts.map((p) => (/^\s*([A-Za-z_$][\w$]*)\s*(:|$)/.exec(p) || [])[1]).filter((k) => k && /^p(_|$)/.test(k)))];
+  // a spread of a helper like ...gcfg() brings in that helper's keys
+  const spread = parts.flatMap((p) => { const h = /^\s*\.\.\.(\w+)\(\)\s*$/.exec(p); return h ? helperKeys(h[1]) || [] : []; });
+  return [...new Set([...spread, ...parts.map((p) => (/^\s*([A-Za-z_$][\w$]*)\s*(:|$)/.exec(p) || [])[1]).filter((k) => k && /^p(_|$)/.test(k))])];
 };
 const objAt = (s, i) => { let d = 0; for (let j = i; j < s.length; j++) { if (s[j] === "{") d++; else if (s[j] === "}" && --d === 0) return s.slice(i, j + 1); } return "{}"; };
 const helperKeys = (name) => { const i = all.indexOf(`${name}=()=>`); if (i < 0) return null; const r = all.indexOf("return{", i); return r < 0 ? null : keysOf(objAt(all, r + 6)); };
-for (const m of all.matchAll(/\b(?:rpc|gcall)\('(\w+)'(\s*,\s*)?/g)) {
-  const fn = m[1], at = m.index + m[0].length;
-  let args = [];
-  if (m[2]) {
-    if (all[at] === "{") args = keysOf(objAt(all, at));
-    else { const h = /^(\w+)\(\)/.exec(all.slice(at)); if (h) { const k = helperKeys(h[1]); if (k) args = k; else problems.push(`Can't read the arguments of ${fn}(${h[1]}())`); } }
+for (const m of all.matchAll(/\b(rpc|gcall)\('(\w+)'(\s*,\s*)?/g)) {
+  const fn = m[2], at = m.index + m[0].length;
+  // Bid Battle's gcall() always adds p_game for the open game
+  let args = m[1] === "gcall" ? ["p_game"] : [];
+  if (m[3]) {
+    if (all[at] === "{") args = [...new Set([...args, ...keysOf(objAt(all, at))])];
+    else { const h = /^(\w+)\(\)/.exec(all.slice(at)); if (h) { const k = helperKeys(h[1]); if (k) args = [...new Set([...args, ...k])]; else problems.push(`Can't read the arguments of ${fn}(${h[1]}())`); } }
   }
   calls.set(fn + "|" + args.sort().join(","), { fn, args });
 }

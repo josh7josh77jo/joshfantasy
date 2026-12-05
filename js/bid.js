@@ -111,7 +111,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
   if('gset' in d)gcall('bid_settings',gcfg(),'Settings saved.');
   if('gstart' in d){const c=gcfg();const pool=bidPool(c.p_pool).map(p=>p.id);if(!pool.length){flash('No players match that filter.');return}
     for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
-    const r=await sb.rpc('bid_settings',{p_game:G.id,...c});if(r.error){flash(r.error.message);return}gcall('start_bid',{p_order:pool},'Game started!')}
+    const r=await sb.rpc('bid_settings',{p_game:G.id,...gcfg()});if(r.error){flash(r.error.message);return}gcall('start_bid',{p_order:pool},'Game started!')}
   if('gpause' in d)gcall('bid_pause',{p_pause:true},'Game paused.');if('gresume' in d)gcall('bid_pause',{p_pause:false},'Game resumed.');if('gskip' in d)gcall('bid_skip',{},'Player skipped.');
   if('gend' in d){if(GCONF=='end'){GCONF='';gcall('bid_end',{},'Bidding ended. Voting is open.')}else{GCONF='end';flash('Press End bidding again to confirm.')}}
   if('gclosegame' in d){if(GCONF=='close'){GCONF='';await gcall('close_bid',{},'Game closed.');loadBidList();go('#/games/bid')}else{GCONF='close';flash('Press again to close this game for everyone.')}}
