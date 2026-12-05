@@ -15,6 +15,10 @@ Fantasy hockey for the BHL (blockey.net). Anyone can create a private or open le
 - Skaters: 10 per goal, 6 per assist, 1 per shot on goal, +4 per goal for on ice, -4 per goal against on ice, 0.05 per touch.
 - Goalies: 4 per save, -8 per goal against; the goalie who played most of the game also gets +8 for a win, -8 for a loss and +10 for a shutout.
 - The numbers live at the top of `supabase/functions/bhl-engine/index.ts` (SK and GO).
+
+## Draft rankings
+
+Player tables (player pool, free agents, draft room) show a **PBF** column: the overall grade and position rank from [Pro Blockey Focus](https://problockeyfocus.com/rankings), and can be sorted by it. bhl-engine reads that page twice a day (`engine_pbf`). Pro Blockey Focus grades skaters at C, W and D after 6 games and 500 touches; goalies aren't graded.
 - Each starter's best game of the week counts, or every game if the league picks that.
 
 ## How it runs by itself

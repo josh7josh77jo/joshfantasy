@@ -46,11 +46,11 @@ async function loadSession(){if(!sb)return;
   if(SES&&!ME&&PROFILES[SES.id]&&PROFILES[SES.id].kicked){await sb.auth.signOut();SES=null}}
 async function loadSite(){if(!sb)return;
   const [s,p,t]=await Promise.all([sb.from('site_state').select('*').eq('id',1).maybeSingle(),
-    sb.from('bhl_players').select('id,name,goalie,pos,team,active,last_gp,last_pts,last_line').order('last_pts',{ascending:false}),
+    sb.from('bhl_players').select('id,name,goalie,pos,team,active,last_gp,last_pts,last_line,pbf_grade,pbf_off,pbf_def,pbf_poss,pbf_pos,pbf_rank').order('last_pts',{ascending:false}),
     sb.from('player_totals').select('*')]);
   noteErr('season',s,p,t);
   if(!s.error)SITE=s.data;
-  if(!p.error){PL=p.data||[];PLX={};PL.forEach(x=>{x.last_pts=+x.last_pts;PLX[x.id]=x})}
+  if(!p.error){PL=p.data||[];PLX={};PL.forEach(x=>{x.last_pts=+x.last_pts;x.pbf_grade=x.pbf_grade==null?null:+x.pbf_grade;PLX[x.id]=x})}
   if(!t.error){TOT={};(t.data||[]).forEach(x=>{if(!SITE||x.season_num==SITE.season_num)TOT[x.player_id]={gp:x.gp,pts:+x.pts}})}
   if(SITE){const w=await sb.from('bhl_weeks').select('*').eq('season_num',SITE.season_num).order('week');if(noteErr('schedule',w))WEEKS=w.data||[]}}
 async function loadLogos(){try{const d=await fetch(STORE+'list.json?m='+Math.floor(Date.now()/36e5)).then(r=>r.json());BLG={};
@@ -149,17 +149,22 @@ async function doJoin(id,code){const t=($('#jteam')||{}).value||'';const r=await
 
 /* ---------- player pool ---------- */
 let PQ='',PF='all',PS='last';
-function poolRows(list,act){return list.map(p=>`<tr><td><div class='pc'>${pchip(p)}</div></td><td>${p.last_gp||'–'}</td><td>${p.last_gp?f1(p.last_pts):'–'}</td><td>${p.last_gp?f1(lastPpg(p)):'–'}</td><td>${seasonGp(p.id)?f1(seasonPts(p.id)):'–'}</td><td>${statLine(p)}</td>${act?`<td class='act'>${act(p)}</td>`:''}</tr>`).join('')}
+function poolRows(list,act){return list.map(p=>`<tr><td><div class='pc'>${pchip(p)}</div></td><td>${p.last_gp||'–'}</td><td>${p.last_gp?f1(p.last_pts):'–'}</td><td>${p.last_gp?f1(lastPpg(p)):'–'}</td><td>${pbfCell(p)}</td><td>${seasonGp(p.id)?f1(seasonPts(p.id)):'–'}</td><td>${statLine(p)}</td>${act?`<td class='act'>${act(p)}</td>`:''}</tr>`).join('')}
+/* Pro Blockey Focus grade (problockeyfocus.com/rankings): overall grade, plus rank at their PBF position */
+const PBFPOS={C:'C',W:'W',D:'D'};
+function pbfCell(p){if(p.pbf_grade==null)return `<span class='note' title='${p.goalie?'Pro Blockey Focus doesn’t grade goalies':'Not graded: needs 6+ games and 500+ touches'}'>–</span>`;
+  return `<span class='pbf' title='Offense ${f1(p.pbf_off)} · Defense ${f1(p.pbf_def)} · Possession ${f1(p.pbf_poss)}'><b>${f1(p.pbf_grade)}</b><small>${esc(PBFPOS[p.pbf_pos]||p.pbf_pos||'')} #${p.pbf_rank}</small></span>`}
+const pbfCredit=()=>`<p class='note'>PBF grades are from <a href='https://problockeyfocus.com/rankings' target='_blank' rel='noopener'>Pro Blockey Focus</a>${SITE&&SITE.pbf_season?' (Season '+SITE.pbf_season+')':''}, which grades skaters at center (C), wing (W) and defense (D) after 6 games and 500 touches. Goalies aren’t graded. Updated twice a day${SITE&&SITE.pbf_at?', last '+when(SITE.pbf_at):''}.</p>`;
 function statLine(p){const l=p.last_line||{};if(!p.last_gp)return `<span class='note'>No games last season</span>`;
   return p.goalie?`<span class='sl'>${l.w||0}W · ${l.sv||0} SV · ${l.ga||0} GA · ${l.so||0} SO</span>`:`<span class='sl'>${l.g||0}G ${l.a||0}A · ${l.sog||0} SOG</span>`}
 function filterPool(list,q,f,s){q=q.toLowerCase();return list.filter(p=>(f=='all'||(f=='sk'?!p.goalie:f=='G'?p.goalie:p.pos==f))&&(!q||p.name.toLowerCase().includes(q)||String(p.team||'').toLowerCase()==q))
-  .sort((a,b)=>s=='season'?seasonPts(b.id)-seasonPts(a.id):s=='ppg'?lastPpg(b)-lastPpg(a):s=='name'?a.name.localeCompare(b.name):b.last_pts-a.last_pts)}
-function poolControls(pre,q,f,s){return `<div class='tools'><input id='${pre}q' type='search' placeholder='Search players or a team (MIN)' value='${esc(q)}' aria-label='Search players'><select id='${pre}f' aria-label='Position'>${opts([['all','All positions'],['sk','Skaters'],['F','Forwards'],['D','Defense'],['G','Goalies']],f)}</select><select id='${pre}s' aria-label='Sort'>${opts([['last','Last season points'],['ppg','Points per game'],['season','This season points'],['name','Name']],s)}</select></div>`}
-const TH=`<th>Player</th><th>GP</th><th>Pts</th><th>Per game</th><th>S${'{n}'}</th><th>Last season</th>`;
+  .sort((a,b)=>s=='pbf'?((b.pbf_grade??-1)-(a.pbf_grade??-1))||(b.last_pts-a.last_pts):s=='season'?seasonPts(b.id)-seasonPts(a.id):s=='ppg'?lastPpg(b)-lastPpg(a):s=='name'?a.name.localeCompare(b.name):b.last_pts-a.last_pts)}
+function poolControls(pre,q,f,s){return `<div class='tools'><input id='${pre}q' type='search' placeholder='Search players or a team (MIN)' value='${esc(q)}' aria-label='Search players'><select id='${pre}f' aria-label='Position'>${opts([['all','All positions'],['sk','Skaters'],['F','Forwards'],['D','Defense'],['G','Goalies']],f)}</select><select id='${pre}s' aria-label='Sort'>${opts([['last','Last season points'],['ppg','Points per game'],['pbf','PBF grade (Pro Blockey Focus)'],['season','This season points'],['name','Name']],s)}</select></div>`}
+const TH=`<th>Player</th><th>GP</th><th>Pts</th><th>Per game</th><th><abbr title='Pro Blockey Focus overall grade and position rank'>PBF</abbr></th><th>S${'{n}'}</th><th>Last season</th>`;
 const thead=extra=>`<thead><tr>${TH.replace('{n}',SITE?SITE.season_num:30)}${extra?'<th></th>':''}</tr></thead>`;
 function poolPage(){const s=SITE||{};const list=filterPool(PL.filter(p=>p.active),PQ,PF,PS);
   return `<h2>Player pool</h2><p class='note'>${s.pool_season_num&&s.pool_season_num!=s.season_num?`These are Season ${s.pool_season_num} rosters until Season ${s.season_num} rosters are posted on blockey.net; the list updates by itself.`:`Everyone on a Season ${s.season_num} BHL roster.`} Points use league scoring: skaters get 10 per goal, 6 per assist, 1 per shot, +4/−4 for goals for/against on ice and 0.05 per touch. Goalies get 4 per save and −8 per goal against, and the goalie who played most of the game gets +8 for a win, −8 for a loss and +10 for a shutout. Stats from BHL box scores, last synced ${s.synced_at?when(s.synced_at):'never'}.</p>`
-  +poolControls('p',PQ,PF,PS)+`<p class='note'>${plural(list.length,'player')}</p><div class='scroll'><table class='ptable'>${thead()}<tbody>${poolRows(list.slice(0,300))}</tbody></table></div>`}
+  +poolControls('p',PQ,PF,PS)+pbfCredit()+`<p class='note'>${plural(list.length,'player')}</p><div class='scroll'><table class='ptable'>${thead()}<tbody>${poolRows(list.slice(0,300))}</tbody></table></div>`}
 
 /* ---------- account ---------- */
 let AMSG='';

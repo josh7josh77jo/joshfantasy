@@ -4,6 +4,7 @@
 //   - last season's fantasy totals, for rankings and auto-picks
 //   - the season's weeks (BHL regular-season weeks, All-Star break skipped)
 //   - every box-score line of the season, scored with the league's scoring rules
+//   - Pro Blockey Focus positional grades (problockeyfocus.com/rankings), twice a day
 // The database then locks lineups, totals points, finishes weeks, sets playoffs and crowns champions.
 const API = "https://blockey.net/api";
 const cors = {
@@ -71,6 +72,31 @@ function weeksOf(games: Any[]) {
     by.set(w, cur ? { s: d < cur.s ? d : cur.s, e: d > cur.e ? d : cur.e } : { s: d, e: d });
   }
   return [...by.entries()].sort((a, b) => a[0] - b[0]).map(([bw, x], i) => ({ week: i + 1, bhl_week: bw, starts_on: x.s, ends_on: x.e }));
+}
+
+// ---------- Pro Blockey Focus rankings ----------
+// The rankings page carries its data in the HTML (Next.js payload). The first "players" list is the full season;
+// later lists are shorter game ranges. Grades exist only for qualified skaters (6+ games, 500+ touches).
+async function pbfRankings() {
+  const r = await fetch("https://problockeyfocus.com/rankings", { headers: { "user-agent": "JoshFantasyLeague/1.0 (fantasy draft rankings; twice a day)" } });
+  if (!r.ok) throw new Error("rankings page returned " + r.status);
+  const html = await r.text();
+  let txt = "";
+  for (const m of html.matchAll(/self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g)) { try { txt += JSON.parse(m[1]); } catch { /* skip */ } }
+  const a = txt.indexOf('"players":[');
+  if (a < 0) throw new Error("no player list on the rankings page");
+  let d = 0, j = a + 10;
+  for (; j < txt.length; j++) { if (txt[j] === "[") d++; else if (txt[j] === "]" && --d === 0) break; }
+  const list: Any[] = JSON.parse(txt.slice(a + 10, j + 1));
+  const graded = list.filter((p) => p && p.username && typeof p.grade === "number" && !p.playoffs);
+  const rank: Record<string, number> = {};
+  graded.sort((x, y) => y.grade - x.grade);
+  const players = graded.map((p) => ({
+    name: String(p.username), uuid: p.uuid || null, pos: String(p.position || ""), rank: (rank[p.position] = (rank[p.position] || 0) + 1),
+    grade: r2(p.grade), off: r2(n(p.offensiveGrade)), def: r2(n(p.defensiveGrade)), poss: r2(n(p.possessionGrade)),
+  }));
+  const season = +((/Season (\d+)/.exec(txt) || [])[1] || 0) || null;
+  return { players, season };
 }
 
 async function sync(force: boolean) {
@@ -153,10 +179,20 @@ async function sync(force: boolean) {
     state: { season_id: tgt ? String(tgt.id) : null, pool_season_num: poolNum, phase, cur_week: curWeek, total_weeks: weeks.length,
       stats, note, season_finished: !!(tgt && tgt.is_finished) },
   };
+  // ---- Pro Blockey Focus grades (twice a day; never stops the rest of the sync)
+  let pbf: Any = "kept";
+  if (force || !st.pbf_at || Date.now() - Date.parse(st.pbf_at) > 12 * 3600_000) {
+    try {
+      const pr = await pbfRankings();
+      const rp = await fetch(`${base}/rest/v1/rpc/engine_pbf`, { method: "POST", headers: auth, body: JSON.stringify({ p: pr }) });
+      pbf = rp.ok ? { graded: pr.players.length, matched: await rp.json(), season: pr.season } : "save failed: " + rp.status + " " + (await rp.text()).slice(0, 200);
+    } catch (e) { pbf = "skipped: " + String(e); }
+  }
+
   const r = await fetch(`${base}/rest/v1/rpc/engine_sync`, { method: "POST", headers: auth, body: JSON.stringify({ p: body }) });
   const out = await r.text();
   if (!r.ok) throw new Error("engine_sync: " + r.status + " " + out);
-  return { synced: JSON.parse(out), pool: pool.length, poolSeason: poolNum, last: last ? last.length : "kept", weeks: weeks.length, lines: lines.length, phase, note };
+  return { synced: JSON.parse(out), pool: pool.length, poolSeason: poolNum, last: last ? last.length : "kept", weeks: weeks.length, lines: lines.length, phase, note, pbf };
 }
 
 Deno.serve(async (req) => {

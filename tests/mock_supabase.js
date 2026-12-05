@@ -2,11 +2,11 @@
 (function(){
 const ME='u1',now=Date.now(),iso=t=>new Date(t).toISOString(),day=d=>new Date(now+d*864e5).toISOString().slice(0,10);
 const P=[];const teams=['MIN','CGY','BOS','SFS','TOR','NYC'];
-for(let i=1;i<=36;i++){const g=i%6==0;P.push({id:i,name:(g?'Goalie':'Skater')+i,goalie:g,pos:g?'G':i%3==0?'D':'F',team:teams[i%6],active:i<35,last_gp:16,last_pts:900-i*20,last_line:g?{w:5,sv:200,ga:30,so:1}:{g:10,a:5,sog:60}})}
+for(let i=1;i<=36;i++){const g=i%6==0;P.push({id:i,name:(g?'Goalie':'Skater')+i,goalie:g,pos:g?'G':i%3==0?'D':'F',team:teams[i%6],active:i<35,last_gp:16,last_pts:900-i*20,last_line:g?{w:5,sv:200,ga:30,so:1}:{g:10,a:5,sog:60},pbf_grade:g||i>25?null:95-i,pbf_off:90,pbf_def:80,pbf_poss:70,pbf_pos:['C','W','D'][i%3],pbf_rank:Math.ceil(i/3)})}
 const prof=[{id:'u1',username:'cga1',is_admin:true,kicked:false},{id:'u2',username:'glitch',is_admin:false,kicked:false},{id:'u3',username:'pinked',is_admin:false,kicked:false},{id:'u4',username:'xulus',is_admin:false,kicked:false}];
 const L=(id,status,extra)=>({id,name:'League '+id,owner:'u1',visibility:id=='C'?'open':'private',invite_code:'ABC12'+id,max_teams:6,roster_size:7,draft_type:'snake',draft_at:iso(now+36e5),pick_seconds:60,budget:200,bid_seconds:15,scoring:'best',season_num:30,status,season_started_at:status=='season'?iso(now-30*864e5):null,start_week:status=='season'?1:null,champion:null,created_at:iso(now),...extra});
 const D={
- site_state:[{id:1,season_num:30,phase:'regular',cur_week:3,total_weeks:6,pool_season_num:29,note:"Season 30 rosters aren't posted yet",synced_at:iso(now),stats_at:iso(now)}],
+ site_state:[{id:1,pbf_at:iso(now),pbf_season:29,season_num:30,phase:'regular',cur_week:3,total_weeks:6,pool_season_num:29,note:"Season 30 rosters aren't posted yet",synced_at:iso(now),stats_at:iso(now)}],
  bhl_players:P,profiles:prof,
  player_totals:P.slice(0,20).map(p=>({season_num:30,player_id:p.id,gp:4,pts:100-p.id})),
  bhl_weeks:[1,2,3,4,5,6].map(w=>({season_num:30,week:w,bhl_week:w,starts_on:day(-15+(w-1)*7),ends_on:day(-10+(w-1)*7)})),

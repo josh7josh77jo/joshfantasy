@@ -9,7 +9,7 @@ function draftTab(){const L=LG.league,d=LG.draft||{};
   const ctl=LG.commish&&live?`<div class='tools'>${d.status=='paused'?`<button data-dres>Resume draft</button>`:`<button data-dpause>Pause draft</button>`}</div>`:'';
   return ctl+(L.draft_type=='auction'?auctionRoom(live,done):snakeRoom(live,done))}
 function availList(act){const taken=LG.owner,up=LG.draft&&LG.draft.phase=='bid'?LG.draft.player:null;const list=filterPool(PL.filter(p=>p.active&&!taken[p.id]&&p.id!=up),DQ,DF,DS).slice(0,120);
-  return poolControls('d',DQ,DF,DS)+`<div class='scroll dlist'><table class='ptable'>${thead(1)}<tbody>${poolRows(list,act)}</tbody></table></div>`}
+  return poolControls('d',DQ,DF,DS)+pbfCredit()+`<div class='scroll dlist'><table class='ptable'>${thead(1)}<tbody>${poolRows(list,act)}</tbody></table></div>`}
 function needs(t){const ids=LG.byTeam[t]||[],P=ids.map(pl).filter(Boolean),g=P.filter(p=>p.goalie).length;return `${P.length}/${LG.league.roster_size} · ${P.length-g} skaters · ${g} goalie${g==1?'':'s'}`}
 
 /* ---------- snake ---------- */
