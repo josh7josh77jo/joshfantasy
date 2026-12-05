@@ -189,10 +189,30 @@ function shopPage(){if(!SHOP.loaded){loadShop();return `<h2>Shop</h2><div class=
    +`<h3>Avatar decorations</h3><p class='note'>A frame around your team picture on all your teams, in every league. You can own several and switch any time.</p><div class='sgrid'>${de.map(card).join('')}</div>`
    +(ME&&SHOP.log.length?`<h3>Your coin history</h3><ul class='feed'>${SHOP.log.map(x=>`<li><span>${esc(x.reason)}</span><b class='${x.delta>0?'hot':''}'>${x.delta>0?'+':'−'}$${Math.abs(x.delta)}</b><small>${when(x.at)}</small></li>`).join('')}</ul>`:'')}
 
+/* ---------- team pictures: one logo picker for the league page and the account page ---------- */
+let LOGOTEAM=null;   /* team whose logo is being picked from the BHL logos, or null */
+function logoSheet(){if(LOGOTEAM==null)return '';const L=(window.LLIST||[]).slice().sort((a,b)=>a.name.localeCompare(b.name));
+  return `<div class='ov' data-lclose><div class='sheet wide' role='dialog' aria-modal='true' aria-labelledby='lph'><button class='x' data-lclose aria-label='Close'>✕</button><h2 id='lph' style='margin:0 0 4px'>Choose a BHL logo</h2><p class='note'>Every BHL team’s logo, past and present.</p><div class='lgrid'>${L.map(x=>`<button class='lopt' data-logo='${esc(x.url||STORE+x.file)}'><img src='${esc(x.url||STORE+x.file)}' loading='lazy' alt=''><b>${esc(x.name)}</b></button>`).join('')||`<div class='empty'>Couldn’t load the logos.</div>`}</div></div></div>`}
+async function afterLogo(){await loadMine();if(typeof LG!='undefined'&&LG&&LG.id)await loadLeague(LG.id);render()}
+document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-logo],[data-lclose],[data-lpickt],[data-dellogot]');if(!t||t.disabled)return;const d=t.dataset;
+  if('lclose' in d){if(e.target===t||t.tagName=='BUTTON'){LOGOTEAM=null;render()}return}
+  if(d.lpickt){LOGOTEAM=+d.lpickt;if(!window.LLIST||!window.LLIST.length)await loadLogos();render();return}
+  if(d.logo){const team=LOGOTEAM;LOGOTEAM=null;if(team!=null&&await rpc('set_team_logo',{p_team:team,p_logo:d.logo},'Logo saved.'))await afterLogo();else render();return}
+  if(d.dellogot){if(await rpc('set_team_logo',{p_team:+d.dellogot,p_logo:''},'Logo removed.'))await afterLogo();return}});
+document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset||!t.dataset.logoteam||!t.files||!t.files[0])return;
+  try{const u=await shrinkImg(t.files[0]);if(await rpc('set_team_logo',{p_team:+t.dataset.logoteam,p_logo:u},'Logo saved.'))await afterLogo()}catch(x){flash('Couldn’t read that image. Try a PNG or JPG.')}});
+document.addEventListener('keydown',e=>{if(e.key=='Escape'&&LOGOTEAM!=null){LOGOTEAM=null;render()}});
+function teamPics(){const can=ME&&(ME.logo_unlocked||ADM);
+  if(!MYL.length)return `<h3>Your team pictures</h3><div class='empty'>You're not on a team yet. Join or create a league first.</div>`;
+  return `<h3>Your team pictures</h3><p class='note'>${can?'Change the picture for each of your teams.':'Changing team pictures is a $30 unlock in the <a href="#/shop">shop</a>. You earn coins from Bid Battle wins and Pick’em.'} Your avatar decoration from the shop shows on all of them.</p>
+  <div class='tpics'>${MYL.map(l=>{const t=l.mine;return `<div class='tpic'>${decorate(ME.id,avatar(t.name,t.logo,'h'))}<div class='tpb'><b>${esc(t.name)}</b><a class='note' href='#/l/${l.id}/team/${t.id}'>${esc(l.name)}</a>
+    <div class='tools'>${can?`<label class='btn mini upl'>Upload<input type='file' accept='image/*' data-logoteam='${t.id}' hidden></label><button class='mini' data-lpickt='${t.id}'>BHL logo</button>`:''}${t.logo?`<button class='mini' data-dellogot='${t.id}'>Remove</button>`:''}</div></div></div>`}).join('')}</div>
+  ${can?'':`<div class='tools'><a class='btn primary' href='#/shop'>Unlock team pictures ($30)</a></div>`}`}
+
 /* ---------- account ---------- */
 let AMSG='';
 function accountPage(){
-  if(ME)return `<h2>Your account</h2><p class='msg' role='status'>${esc(AMSG)}</p><div class='game'><div class='row'><span>Signed in as <b>${esc(ME.username)}</b>${ADM?" <span class='pbadge'>Site admin</span>":''}</span></div><p class='note'>You're in ${plural(MYL.length,'league')}.</p><div class='tools'><button data-act='logout'>Log out</button></div></div>`;
+  if(ME)return `<h2>Your account</h2><p class='msg' role='status'>${esc(AMSG)}</p><div class='game'><div class='row'><span>Signed in as <b>${esc(ME.username)}</b>${ADM?" <span class='pbadge'>Site admin</span>":''}</span></div><p class='note'>You're in ${plural(MYL.length,'league')} · $${ME.coins||0} coins · <a href='#/shop'>Shop</a></p><div class='tools'><button data-act='logout'>Log out</button></div></div>`+(MSG?msgHtml():'')+teamPics()+logoSheet();
   return `<h2>Log in</h2><p class='msg' role='status'>${esc(AMSG)}</p><div class='form'><label>Username<input id='lu' autocomplete='username' maxlength='20'></label><label>Password<input id='lp' type='password' autocomplete='current-password'></label><div class='tools'><button class='primary' data-act='login'>Log in</button><button data-act='register'>Create account</button></div></div><p class='note'>Usernames are 3 to 20 letters, numbers or underscores. Accounts from the old league still work.</p>`}
 async function doLogin(){const u=$('#lu').value.trim().toLowerCase(),p=$('#lp').value;
   const r=await sb.auth.signInWithPassword({email:mail(u),password:p});if(r.error){AMSG='Username or password is wrong.';return render()}

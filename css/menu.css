@@ -179,3 +179,8 @@ abbr[title]{text-decoration:none}
 
 /* money leaderboard */
 .coinboard{max-width:640px}.coinboard td.coin{color:#f6d77a;font:850 16px var(--disp)}.coinboard tr.gap td{text-align:center;color:var(--mute)}
+
+/* account: team pictures */
+.tpics{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-bottom:16px}
+.tpic{display:flex;gap:14px;align-items:center;padding:16px;border:1px solid var(--line);border-radius:var(--r);background:var(--card)}
+.tpb{display:grid;gap:2px;min-width:0}.tpb b{font:800 16px var(--disp)}.tpb .tools{margin:8px 0 0}

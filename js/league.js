@@ -116,7 +116,7 @@ function scheduleTab(){if(!WEEKS.length)return `<h2>Schedule</h2>`+noWeekNote();
     return `<details class='wk' ${cw&&cw.week==x.week?'open':''}><summary>${esc(weekLabel(x.week))}<span>${st}</span></summary><div class='board' style='padding:4px 14px 14px'>${ms.length?ms.map(m=>`<a class='game mlink' href='#/l/${LG.id}/matchup/${m.week}'>${m.kind!='reg'?`<div class='note'>${{semi:'Semifinal',final:'Final',third:'Third place'}[m.kind]}</div>`:''}<div class='row ${+m.pts_a>=+m.pts_b?'lead':''}'><span>${tlogo(m.team_a)}${esc(tname(m.team_a))}</span><b>${f1(m.pts_a)}</b></div><div class='row ${+m.pts_b>+m.pts_a?'lead':''}'><span>${tlogo(m.team_b)}${esc(tname(m.team_b))}</span><b>${f1(m.pts_b)}</b></div></a>`).join(''):`<div class='empty'>Matchups are set when the week starts.</div>`}</div></details>`}).join('')}
 
 /* ---------- my team ---------- */
-let CONF='',ADDP=null,LOGOPICK=false;
+let CONF='',ADDP=null;
 function teamTab(){const L=LG.league;const t=+(ROUTE.arg||(LG.my?LG.my.id:LG.teams[0]&&LG.teams[0].id));const T=LG.T[t];
   if(!T)return `<div class='empty'>Pick a team.</div>`;
   const mine=LG.my&&LG.my.id==t,ids=LG.byTeam[t]||[];
@@ -146,9 +146,7 @@ function faTab(){const L=LG.league,free=PL.filter(p=>p.active&&!LG.owner[p.id]);
 function sheet(){
   if(ADDP!=null&&LG.my){const p=pl(ADDP),ids=LG.byTeam[LG.my.id]||[];
     return `<div class='ov' data-close><div class='sheet' role='dialog' aria-modal='true' aria-labelledby='shh'><button class='x' data-close aria-label='Close'>✕</button><p class='note' style='margin:0'>Your roster is full</p><h2 id='shh' style='margin:0 0 6px'>Add ${esc(p?p.name:'player')}</h2><p class='note'>Pick someone to drop.</p>${ids.map(pl).filter(Boolean).map(x=>`<button class='swopt' data-adddrop='${x.id}'>${pchip(x)}<span class='note'>Drop</span></button>`).join('')}</div></div>`}
-  if(LOGOPICK){const L=(window.LLIST||[]).slice().sort((a,b)=>a.name.localeCompare(b.name));
-    return `<div class='ov' data-close><div class='sheet wide' role='dialog' aria-modal='true' aria-labelledby='lph'><button class='x' data-close aria-label='Close'>✕</button><h2 id='lph' style='margin:0 0 4px'>Choose a BHL logo</h2><p class='note'>Every BHL team’s logo, past and present.</p><div class='lgrid'>${L.map(x=>`<button class='lopt' data-logo='${esc(x.url||STORE+x.file)}'><img src='${esc(x.url||STORE+x.file)}' loading='lazy' alt=''><b>${esc(x.name)}</b></button>`).join('')||`<div class='empty'>Couldn’t load the logos.</div>`}</div></div></div>`}
-  return ''}
+  return logoSheet()}
 
 /* ---------- trades ---------- */
 let TR={to:null,give:[],get:[]};
@@ -185,7 +183,7 @@ async function saveSettings(){const v=id=>($('#'+id)||{}).value,L=LG.league,set=
 
 /* ---------- events ---------- */
 document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('button,[data-close]');if(!t||t.disabled||!LG)return;const d=t.dataset;
-  if('close' in d&&(e.target===t||t.tagName=='BUTTON')){ADDP=null;LOGOPICK=false;render();return}
+  if('close' in d&&(e.target===t||t.tagName=='BUTTON')){ADDP=null;LOGOTEAM=null;render();return}
   if(d.copy){try{await navigator.clipboard.writeText(d.copy);flash('Copied.')}catch(x){flash('Copy this: '+d.copy)}return}
   if('ldraft' in d){if(await rpc('start_draft',{p_league:LG.id},'The draft started!')){await loadLeague(LG.id,true);go('#/l/'+LG.id+'/draft')}return}
   if(d.kick){if(CONF!='kick'+d.kick){CONF='kick'+d.kick;return flash('Press Confirm to remove that team.')}CONF='';if(await rpc('kick_team',{p_team:+d.kick},'Team removed.'))loadLeague(LG.id);return}
@@ -197,8 +195,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
     if(await rpc('add_drop',{p_team:LG.my.id,p_add:+d.add,p_drop:null},(pl(+d.add)||{}).name+' added to your bench.'))loadLeague(LG.id);return}
   if(d.adddrop){const a=ADDP;ADDP=null;if(await rpc('add_drop',{p_team:LG.my.id,p_add:a,p_drop:+d.adddrop},(pl(a)||{}).name+' added, '+(pl(+d.adddrop)||{}).name+' dropped.'))loadLeague(LG.id);else render();return}
   if('tname' in d){if(await rpc('rename_team',{p_team:LG.my.id,p_name:$('#tname').value},'Team name saved.'))loadLeague(LG.id);return}
-  if('lpick' in d){LOGOPICK=true;if(!window.LLIST||!window.LLIST.length)await loadLogos();return render()}
-  if(d.logo){LOGOPICK=false;if(await rpc('set_team_logo',{p_team:LG.my.id,p_logo:d.logo},'Logo saved.'))loadLeague(LG.id);return}
+  if('lpick' in d){LOGOTEAM=LG.my.id;if(!window.LLIST||!window.LLIST.length)await loadLogos();return render()}
   if('dellogo' in d){if(await rpc('set_team_logo',{p_team:LG.my.id,p_logo:''},'Logo removed.'))loadLeague(LG.id);return}
   if('tsend' in d){if(await rpc('propose_trade',{p_from:LG.my.id,p_to:TR.to,p_give:TR.give,p_get:TR.get},'Offer sent.')){TR.give=[];TR.get=[];loadLeague(LG.id)}return}
   if(d.tacc){if(await rpc('respond_trade',{p_trade:+d.tacc,p_action:'accept'},'Trade accepted.'))loadLeague(LG.id);return}
@@ -216,4 +213,4 @@ document.addEventListener('change',async e=>{const id=e.target.id,d=e.target.dat
   if(d.tg){const v=+d.tg;TR.give=e.target.checked?[...TR.give,v]:TR.give.filter(x=>x!=v);render()}
   if(d.tr){const v=+d.tr;TR.get=e.target.checked?[...TR.get,v]:TR.get.filter(x=>x!=v);render()}
   if(id=='tlogo'&&e.target.files[0]){try{const u=await shrinkImg(e.target.files[0]);if(await rpc('set_team_logo',{p_team:LG.my.id,p_logo:u},'Logo saved.'))loadLeague(LG.id)}catch(x){flash('Couldn’t read that image. Try a PNG or JPG.')}}});
-document.addEventListener('keydown',e=>{if(e.key=='Escape'&&(ADDP!=null||LOGOPICK)){ADDP=null;LOGOPICK=false;render()}});
+document.addEventListener('keydown',e=>{if(e.key=='Escape'&&ADDP!=null){ADDP=null;render()}});
