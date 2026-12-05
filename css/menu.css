@@ -176,3 +176,6 @@ abbr[title]{text-decoration:none}
 .pks small{color:var(--mute);font-size:11px;font-weight:600}
 .pkt{display:flex;align-items:center;gap:8px}.pkt img{width:34px;height:34px;object-fit:contain}.pkt .lg{width:34px;height:34px;margin:0;font-size:10px}.pkt b{font:850 18px var(--disp)}
 .pksc{position:absolute;top:8px;right:12px;font:900 18px var(--disp)}
+
+/* money leaderboard */
+.coinboard{max-width:640px}.coinboard td.coin{color:#f6d77a;font:850 16px var(--disp)}.coinboard tr.gap td{text-align:center;color:var(--mute)}

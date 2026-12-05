@@ -140,3 +140,7 @@ create or replace view pickem_split as
   where g.starts_at <= now()
   group by p.game_id, p.team;
 grant select on pickem_board, pickem_split to anon, authenticated;
+
+-- Payouts changed (12c): $1 for every correct pick (paid once, when the game is graded, tracked in pickem_picks.paid)
+-- and $20 for a perfect week. The weekly best-picker prize was dropped. See the live engine_pickem in the database.
+alter table pickem_picks add column if not exists paid boolean not null default false;
