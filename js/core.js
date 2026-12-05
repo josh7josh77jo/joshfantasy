@@ -207,6 +207,15 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
 document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset||!t.dataset.logoteam||!t.files||!t.files[0])return;
   try{const u=await shrinkImg(t.files[0]);if(await rpc('set_team_logo',{p_team:+t.dataset.logoteam,p_logo:u},'Logo saved.'))await afterLogo()}catch(x){flash('Couldn’t read that image. Try a PNG or JPG.')}});
 document.addEventListener('keydown',e=>{if(e.key=='Escape'&&LOGOTEAM!=null){LOGOTEAM=null;render()}});
+/* everything you own from the shop, with equip / take off */
+function cosmetics(){if(!SHOP.loaded){loadShop();return `<h3>Your cosmetics</h3><div class='empty'>Loading…</div>`}
+  const mine=MYL[0]&&MYL[0].mine,owned=SHOP.items.filter(i=>SHOP.owned.has(i.id)),decos=owned.filter(i=>i.kind=='decoration'),unl=owned.filter(i=>i.kind=='unlock');
+  const left=SHOP.items.filter(i=>!SHOP.owned.has(i.id)).length;
+  const prev=id=>{const a=avatar(mine?mine.name:ME.username,mine&&mine.logo,'b');return `<span class='deco deco-${id}${a.includes('bhlpic')?' onlogo':''}'>${a}</span>`};
+  const card=i=>{const eq=ME.decoration==i.id;return `<div class='scard ${eq?'eq':''}'><div class='sprev'>${prev(i.id)}</div><div class='sbody'><b>${esc(i.name)}</b><span class='note'>${esc(i.blurb)}</span><div class='tools'>${eq?`<span class='pbadge'>Equipped</span><button class='mini' data-unequip>Take off</button>`:`<button class='primary mini' data-equip='${i.id}'>Equip</button>`}</div></div></div>`};
+  return `<div class='shead' style='margin-top:28px'><div><h3 style='margin:0'>Your cosmetics</h3><p class='note'>${decos.length?`You own ${plural(decos.length,'decoration')}. The equipped one shows on all your teams.`:'You don’t own any decorations yet.'}</p></div><a class='btn' href='#/shop'>${left?'Shop: '+left+' more to get':'Shop'}</a></div>
+  ${decos.length?`<div class='sgrid'>${decos.map(card).join('')}</div>`:`<div class='empty'>Win Bid Battles and Pick'em picks to earn coins, then buy decorations in the <a href='#/shop'>shop</a>.</div>`}
+  <p class='note'>Unlocks: ${unl.length?unl.map(i=>`<span class='pbadge'>${esc(i.name)}</span>`).join(' '):'none yet. The Custom team logo unlock ($30) lets you change your team pictures.'}</p>`}
 function teamPics(){const can=ME&&(ME.logo_unlocked);
   if(!MYL.length)return `<h3>Your team pictures</h3><div class='empty'>You're not on a team yet. Join or create a league first.</div>`;
   return `<h3>Your team pictures</h3><p class='note'>${can?'Change the picture for each of your teams.':'Changing team pictures is a $30 unlock in the <a href="#/shop">shop</a>. You earn coins from Bid Battle wins and Pick’em.'} Your avatar decoration from the shop shows on all of them.</p>
@@ -217,7 +226,7 @@ function teamPics(){const can=ME&&(ME.logo_unlocked);
 /* ---------- account ---------- */
 let AMSG='';
 function accountPage(){
-  if(ME)return `<h2>Your account</h2><p class='msg' role='status'>${esc(AMSG)}</p><div class='game'><div class='row'><span>Signed in as <b>${esc(ME.username)}</b>${ADM?" <span class='pbadge'>Site admin</span>":''}</span></div><p class='note'>You're in ${plural(MYL.length,'league')} · $${ME.coins||0} coins · <a href='#/shop'>Shop</a></p><div class='tools'><button data-act='logout'>Log out</button></div></div>`+(MSG?msgHtml():'')+teamPics()+logoSheet();
+  if(ME)return `<h2>Your account</h2><p class='msg' role='status'>${esc(AMSG)}</p><div class='game'><div class='row'><span>Signed in as <b>${esc(ME.username)}</b>${ADM?" <span class='pbadge'>Site admin</span>":''}</span></div><p class='note'>You're in ${plural(MYL.length,'league')} · $${ME.coins||0} coins · <a href='#/shop'>Shop</a></p><div class='tools'><button data-act='logout'>Log out</button></div></div>`+(MSG?msgHtml():'')+cosmetics()+teamPics()+logoSheet();
   return `<h2>Log in</h2><p class='msg' role='status'>${esc(AMSG)}</p><div class='form'><label>Username<input id='lu' autocomplete='username' maxlength='20'></label><label>Password<input id='lp' type='password' autocomplete='current-password'></label><div class='tools'><button class='primary' data-act='login'>Log in</button><button data-act='register'>Create account</button></div></div><p class='note'>Usernames are 3 to 20 letters, numbers or underscores. Accounts from the old league still work.</p>`}
 async function doLogin(){const u=$('#lu').value.trim().toLowerCase(),p=$('#lp').value;
   const r=await sb.auth.signInWithPassword({email:mail(u),password:p});if(r.error){AMSG='Username or password is wrong.';return render()}
