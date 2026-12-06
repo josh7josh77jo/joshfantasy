@@ -306,3 +306,7 @@ label.tp input{accent-color:var(--teal);width:16px!important;min-width:16px!impo
 .tsv{text-align:center;min-width:110px}.tsv small{display:block;color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
 .tsv b{display:block;font:900 30px/1.1 var(--disp)}.tsv span{color:var(--mute);font-size:12px}
 @media (max-width:640px){.tgrid{grid-template-columns:1fr}.tgrid .tswap{justify-self:center;transform:rotate(90deg)}}
+/* the section bar sits at the top, under the header, and stays there while you scroll */
+nav#nav{position:sticky;top:calc(10px + env(safe-area-inset-top,0px));bottom:auto;left:auto;transform:none;width:fit-content;margin:4px auto 0;box-shadow:0 12px 34px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06)}
+main{padding-bottom:calc(60px + env(safe-area-inset-bottom,0px))}
+@media (max-width:640px){nav#nav{bottom:auto;top:calc(6px + env(safe-area-inset-top,0px))}main{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}}
