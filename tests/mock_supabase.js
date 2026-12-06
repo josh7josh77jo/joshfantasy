@@ -26,6 +26,7 @@ const D={
  bid_players:[{game_id:1,user_id:'u1',money:16,picks:[1],pos:{}},{game_id:1,user_id:'u2',money:20,picks:[],pos:{}}],bid_votes:[]};
 let tid=1;
 for(const l of D.leagues){const n=l.id=='C'?2:4;for(let k=0;k<n;k++)D.teams.push({id:tid++,league_id:l.id,user_id:prof[k].id,name:prof[k].username+' '+l.id,logo:null,budget:l.id=='D'?150:0,lineup:[],joined_at:iso(now)})}
+D.teams.push({id:tid++,league_id:'C',user_id:null,is_bot:true,name:'NPC Iron Pucks',logo:null,budget:0,lineup:[],joined_at:iso(now)});
 const tA=D.teams.filter(t=>t.league_id=='A');let pi=1;
 tA.forEach(t=>{for(let k=0;k<7;k++){D.rosters.push({league_id:'A',player_id:pi,team_id:t.id});pi++}t.lineup=D.rosters.filter(r=>r.team_id==t.id).slice(0,6).map(r=>r.player_id)});
 for(let w=1;w<=3;w++){tA.forEach(t=>D.week_lineups.push({league_id:'A',week:w,team_id:t.id,starters:t.lineup,points:50+w*t.id,final:w<3,detail:t.lineup.map(pid=>({pid,pts:10,games:[{g:'x',pts:10,opp:'BOS',d:day(-10)},{g:'y',pts:4,opp:'TOR',d:day(-9)}]}))}));

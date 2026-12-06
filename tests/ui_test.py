@@ -27,7 +27,7 @@ with sync_playwright() as p:
         pg.wait_for_timeout(700)
         name = h.replace('#/', '').replace('/', '_') or 'home'
         pg.screenshot(path=f'{OUT}/{name}.png', full_page=True)
-        txt = pg.inner_text('#view')[:160].replace('\n', ' | ')
+        txt = pg.inner_text('#view')[:int(__import__('os').environ.get('TXT','160'))].replace('\n', ' | ')
         print(f'{h:22} {txt}')
     b.close()
 print('ERRORS:', errs if errs else 'none')

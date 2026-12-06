@@ -6,7 +6,7 @@ function maxBid(t){const T=LG.T[t];if(!T)return 0;return T.budget-Math.max(LG.le
 function draftTab(){const L=LG.league,d=LG.draft||{};
   if(L.status=='setup')return `<h2>Draft room</h2>`+draftInfo()+`<h3>Teams</h3>`+membersList()+`<p class='note'>The draft order is random and is set when the draft starts.</p>`;
   const live=d.status=='live'||d.status=='paused',done=d.status=='done';
-  const ctl=LG.commish&&live?`<div class='tools'>${d.status=='paused'?`<button data-dres>Resume draft</button>`:`<button data-dpause>Pause draft</button>`}</div>`:'';
+  const ctl=LG.commish&&live?`<div class='tools'>${d.status=='paused'?`<button data-dres>Resume draft</button>`:`<button data-dpause>Pause draft</button>`}<button data-dsim>${CONF=='sim'?'Confirm: simulate the rest':'Simulate the rest of the draft'}</button></div>`:'';
   return ctl+(L.draft_type=='auction'?auctionRoom(live,done):snakeRoom(live,done))}
 function availList(act){const taken=LG.owner,up=LG.draft&&LG.draft.phase=='bid'?LG.draft.player:null;const list=filterPool(PL.filter(p=>p.active&&!taken[p.id]&&p.id!=up),DQ,DF,DS).slice(0,120);
   return poolControls('d',DQ,DF,DS)+pbfCredit()+`<div class='scroll dlist'><table class='ptable'>${thead(1)}<tbody>${poolRows(list,act)}</tbody></table></div>`}
