@@ -264,3 +264,8 @@ document.addEventListener('change',e=>{const id=e.target.id,v=e.target.value;
   if(id=='pf'){PF=v;render()}if(id=='ps'){PS=v;render()}if(id=='ff'){FAF=v;render()}if(id=='fs'){FAS=v;render()}if(id=='df'){DF=v;render()}if(id=='ds'){DS=v;render()}});
 addEventListener('hashchange',()=>{MSG='';AMSG='';const r=parse();if(r.page!='join')JPREV=null;if(r.page=='league'&&(!LG||LG.id!=r.id)){LG=null;loadLeague(r.id)}render();scrollTo(0,0)});
 
+/* If the site was updated while this page was open, reload it so it never calls database functions that changed. */
+(()=>{const mine=(/core\.js\?v=(\d+)/.exec([...document.scripts].map(s=>s.src).join(' '))||[])[1];if(!mine||location.protocol=='file:')return;
+  const check=async()=>{try{const t=await (await fetch('index.html?t='+Date.now(),{cache:'no-store'})).text(),v=(/core\.js\?v=(\d+)/.exec(t)||[])[1];
+    if(v&&v!=mine){const el=document.activeElement;if(el&&/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))return;location.reload()}}catch(e){}};
+  setInterval(check,3*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()})})();

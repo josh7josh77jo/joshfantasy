@@ -1,0 +1,3 @@
+-- Pages opened before the trade update still call propose_trade/respond_trade without p_drop.
+-- 19_trade_drops.sql now gives p_drop a default of '{}' so those calls keep working; this re-applies it.
+-- (Run 19_trade_drops.sql again.)

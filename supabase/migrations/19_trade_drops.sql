@@ -4,7 +4,7 @@ alter table trades add column if not exists from_drop int[] not null default '{}
 alter table trades add column if not exists to_drop int[] not null default '{}';
 
 drop function if exists propose_trade(int, int, int[], int[]);
-create or replace function propose_trade(p_from int, p_to int, p_give int[], p_get int[], p_drop int[]) returns void
+create or replace function propose_trade(p_from int, p_to int, p_give int[], p_get int[], p_drop int[] default '{}') returns void
 language plpgsql security definer set search_path = public as $$
 declare T teams := my_team(p_from); O teams; L leagues; give int[] := coalesce(p_give, '{}'); get_ int[] := coalesce(p_get, '{}');
   drp int[] := coalesce(p_drop, '{}'); n int; over int;
@@ -30,7 +30,7 @@ end $$;
 grant execute on function propose_trade(int, int, int[], int[], int[]) to authenticated;
 
 drop function if exists respond_trade(bigint, text);
-create or replace function respond_trade(p_trade bigint, p_action text, p_drop int[]) returns void
+create or replace function respond_trade(p_trade bigint, p_action text, p_drop int[] default '{}') returns void
 language plpgsql security definer set search_path = public as $$
 declare tr trades; L leagues; A teams; B teams; na int; nb int; drp int[] := coalesce(p_drop, '{}'); over int;
 begin
