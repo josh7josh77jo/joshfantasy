@@ -26,7 +26,8 @@ function when(ts){if(!ts)return '';const d=new Date(ts);return d.toLocaleString(
 function day(s){if(!s)return '';const d=new Date(s+'T12:00:00');return d.toLocaleDateString(undefined,{month:'short',day:'numeric'})}
 function until(ts){let s=Math.max(0,Math.round((Date.parse(ts)-NOW())/1000));const d=Math.floor(s/86400);s%=86400;const h=Math.floor(s/3600);s%=3600;const m=Math.floor(s/60);s%=60;
   return d?d+'d '+h+'h':h?h+'h '+m+'m':m?m+'m '+String(s).padStart(2,'0')+'s':s+'s'}
-const POSL={F:'Forward',D:'Defense',G:'Goalie'};
+/* positions: Pro Blockey Focus when it lists the player (C/W = forward, D = defender), otherwise the BHL roster */
+const POSL={F:'Forward',D:'Defender',G:'Goalie'};
 const bhlLogo=ab=>ab&&BLG[ab]?`<img class='blg' src='${BLG[ab]}' alt='' loading='lazy'>`:'';
 /* a team picture wrapped in its owner's shop decoration, if they have one equipped */
 function decorate(uid,html){const d=(PROFILES[uid]||{}).decoration;if(!d||!/^[a-z]+$/.test(d))return html;
@@ -53,11 +54,11 @@ async function loadSession(){if(!sb)return;
   if(SES&&!ME&&PROFILES[SES.id]&&PROFILES[SES.id].kicked){await sb.auth.signOut();SES=null}}
 async function loadSite(){if(!sb)return;
   const [s,p,t]=await Promise.all([sb.from('site_state').select('*').eq('id',1).maybeSingle(),
-    sb.from('bhl_players').select('id,name,goalie,pos,team,active,last_gp,last_pts,last_line,pbf_grade,pbf_off,pbf_def,pbf_poss,pbf_pos,pbf_rank,namhl_rank,namhl_line').order('last_pts',{ascending:false}),
+    sb.from('bhl_players').select('id,name,goalie,pos,fpos,team,active,last_gp,last_pts,last_line,pbf_grade,pbf_off,pbf_def,pbf_poss,pbf_pos,pbf_rank,namhl_rank,namhl_line').order('last_pts',{ascending:false}),
     sb.from('player_totals').select('*')]);
   noteErr('season',s,p,t);
   if(!s.error)SITE=s.data;
-  if(!p.error){PL=p.data||[];PLX={};PL.forEach(x=>{x.last_pts=+x.last_pts;x.pbf_grade=x.pbf_grade==null?null:+x.pbf_grade;PLX[x.id]=x})}
+  if(!p.error){PL=p.data||[];PLX={};PL.forEach(x=>{x.pos=x.fpos||x.pos;x.last_pts=+x.last_pts;x.pbf_grade=x.pbf_grade==null?null:+x.pbf_grade;PLX[x.id]=x})}
   if(!t.error){TOT={};(t.data||[]).forEach(x=>{if(!SITE||x.season_num==SITE.season_num)TOT[x.player_id]={gp:x.gp,pts:+x.pts}})}
   if(SITE){const w=await sb.from('bhl_weeks').select('*').eq('season_num',SITE.season_num).order('week');if(noteErr('schedule',w))WEEKS=w.data||[]}}
 async function loadLogos(){try{const d=await fetch(STORE+'list.json?m='+Math.floor(Date.now()/36e5)).then(r=>r.json());BLG={};

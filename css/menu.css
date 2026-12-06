@@ -266,3 +266,4 @@ abbr[title]{text-decoration:none}
 @keyframes og-swap{0%,100%{--oc:#2fd8e3;--og:#2fd8e3}50%{--oc:#ec3850;--og:#ec3850}}
 @media (prefers-reduced-motion:reduce){.deco.onlogo{animation:none!important}}
 .deco-ice.onlogo::after{top:-3px;right:-3px}
+.slt.D{background:#46607a}.slt.F{background:#2f5fb8}

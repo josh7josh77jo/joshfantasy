@@ -45,15 +45,20 @@ function standingsData(){const s={};LG.teams.forEach(t=>s[t.id]={id:t.id,w:0,l:0
     A.pf+=+m.pts_a;A.pa+=+m.pts_b;B.pf+=+m.pts_b;B.pa+=+m.pts_a;const aw=m.winner==m.team_a;A[aw?'w':'l']++;B[aw?'l':'w']++;A.res.push(aw);B.res.push(!aw)});
   const L=Object.values(s);L.forEach(x=>{let k=0;for(let i=x.res.length-1;i>=0&&x.res[i]===x.res[x.res.length-1];i--)k++;x.st=x.res.length?(x.res[x.res.length-1]?'W':'L')+k:'–'});
   return L.sort((a,b)=>b.w-a.w||b.pf-a.pf||a.id-b.id)}
-/* starters -> [slot, player] like the lineup screen: 3 skaters, 2 flex, 1 goalie */
-function slots(ids){const P=ids.map(pl).filter(Boolean),sk=P.filter(p=>!p.goalie),g=P.filter(p=>p.goalie),fx=[...sk.slice(3),...g.slice(1)].slice(0,2),pad=(a,n)=>[...a,...Array(Math.max(0,n-a.length)).fill(null)];
-  return [...pad(sk.slice(0,3),3).map(p=>['SK',p]),...pad(fx,2).map(p=>['FLEX',p]),...pad(g.slice(0,1),1).map(p=>['G',p])]}
-const canStart=(sk,g)=>sk<=5&&g<=3&&sk+g<=6;
+/* lineup: 3 forwards, 1 defender, 1 flex (forward or defender), 1 goalie. Players only start at their own position. */
+const SLOTN={F:'Forward',D:'Defender',FLEX:'Flex (forward or defender)',G:'Goalie'};
+/* starters -> [slot, player] in screen order */
+function slots(ids){const P=ids.map(pl).filter(Boolean).sort((a,b)=>value(b.id)-value(a.id)),F=P.filter(p=>p.pos=='F'),D=P.filter(p=>p.pos=='D'),G=P.filter(p=>p.pos=='G'),pad=(a,n)=>[...a,...Array(Math.max(0,n-a.length)).fill(null)];
+  const fx=[...F.slice(3),...D.slice(1)].sort((a,b)=>value(b.id)-value(a.id)).slice(0,1);
+  return [...pad(F.slice(0,3),3).map(p=>['F',p]),...pad(D.slice(0,1),1).map(p=>['D',p]),...pad(fx,1).map(p=>['FLEX',p]),...pad(G.slice(0,1),1).map(p=>['G',p])]}
+/* would these starters fit the lineup? */
+function fits(ids){const P=ids.map(pl).filter(Boolean),c=k=>P.filter(p=>p.pos==k).length;return P.length<=6&&c('G')<=1&&c('F')<=4&&c('D')<=2&&c('F')+c('D')<=5}
+/* which open spot a bench player would go into, or null */
+function openSlot(lineup,p){if(!fits([...lineup,p.id]))return null;const S=slots([...lineup,p.id]).find(([,x])=>x&&x.id==p.id);return S?S[0]:null}
 const value=id=>seasonPts(id)*1000+lastPpg(pl(id));
-function bestLineup(ids){const P=ids.map(pl).filter(p=>p&&p.active).sort((a,b)=>value(b.id)-value(a.id)),out=[];let sk=0,g=0;
-  const gg=P.find(p=>p.goalie);if(gg){out.push(gg.id);g=1}
-  P.filter(p=>!p.goalie).slice(0,3).forEach(p=>{out.push(p.id);sk++});
-  P.filter(p=>!out.includes(p.id)).forEach(p=>{if(out.length>=6)return;if(p.goalie&&g<3){out.push(p.id);g++}else if(!p.goalie&&sk<5){out.push(p.id);sk++}});return out}
+function bestLineup(ids){const P=ids.map(pl).filter(p=>p&&p.active).sort((a,b)=>value(b.id)-value(a.id)),out=[];
+  const add=(k,n)=>P.filter(p=>p.pos==k&&!out.includes(p.id)).slice(0,n).forEach(p=>out.push(p.id));
+  add('G',1);add('F',3);add('D',1);const fx=P.find(p=>p.pos!='G'&&!out.includes(p.id));if(fx)out.push(fx.id);return out}
 
 /* ---------- page shell ---------- */
 function leaguePage(){
@@ -128,14 +133,14 @@ function teamTab(){const L=LG.league;const t=+(ROUTE.arg||(LG.my?LG.my.id:LG.tea
   if(!ids.length)return sel+head+edit+`<div class='empty'>${L.status=='setup'?'Rosters fill up at the draft.':'No players.'}</div>`;
   const nw=nextWeek(),cw=curWeek(),locked=cw&&(LG.wl||[]).some(r=>r.week==cw.week&&r.team_id==t);
   const lineup=(T.lineup||[]).filter(id=>ids.includes(id)),bench=ids.filter(id=>!lineup.includes(id)).map(pl).filter(Boolean).sort((a,b)=>value(b.id)-value(a.id));
-  const sk=lineup.map(pl).filter(p=>p&&!p.goalie).length,g=lineup.length-sk;
   const can=mine&&L.status=='season';
-  const row=(lab,p,on)=>{if(!p)return `<div class='ms open'><span class='slt ${lab}'>${lab}</span><span class='n note'>Empty spot</span></div>`;
-    const ok=on||canStart(sk+(p.goalie?0:1),g+(p.goalie?1:0));
-    return `<div class='ms'><span class='slt ${lab}'>${lab}</span>${pchip(p)}<span class='pst'><b>${seasonGp(p.id)?f1(seasonPts(p.id)):'–'}</b><small>S${L.season_num} pts</small></span><span class='pst'><b>${p.last_gp?f1(lastPpg(p)):'–'}</b><small>last ppg</small></span>${can?`<span class='acts'>${on?`<button class='mini' data-bench='${p.id}'>Bench</button>`:`<button class='mini' data-start='${p.id}' ${ok?'':'disabled'}>Start</button>`}<button class='mini' data-drop='${p.id}'>${CONF=='drop'+p.id?'Confirm drop':'Drop'}</button></span>`:''}</div>`};
+  const elig=lab=>bench.filter(p=>lab=='G'?p.pos=='G':lab=='F'?p.pos=='F':lab=='D'?p.pos=='D':p.pos!='G').filter(p=>openSlot(lineup,p));
+  const row=(lab,p,on)=>{if(!p){const E=can?elig(lab):[];return `<div class='ms open'><span class='slt ${lab}' title='${SLOTN[lab]}'>${lab}</span><span class='n note'>Empty ${SLOTN[lab].toLowerCase()} spot</span>${E.length?`<span class='acts'><select data-fill aria-label='Start a player here'><option value=''>Start a ${lab=='FLEX'?'forward or defender':SLOTN[lab].toLowerCase()}…</option>${E.map(x=>`<option value='${x.id}'>${esc(x.name)} (${x.pos})</option>`).join('')}</select></span>`:''}</div>`}
+    const os=on?null:openSlot(lineup,p),ok=on||!!os;
+    return `<div class='ms'><span class='slt ${lab}'>${lab}</span>${pchip(p)}<span class='pst'><b>${seasonGp(p.id)?f1(seasonPts(p.id)):'–'}</b><small>S${L.season_num} pts</small></span><span class='pst'><b>${p.last_gp?f1(lastPpg(p)):'–'}</b><small>last ppg</small></span>${can?`<span class='acts'>${on?`<button class='mini' data-bench='${p.id}'>Bench</button>`:`<button class='mini' data-start='${p.id}' ${ok?'':`disabled title='No open ${POSL[p.pos].toLowerCase()} spot. Bench someone first.'`}>${os?'Start at '+os:'Start'}</button>`}<button class='mini' data-drop='${p.id}'>${CONF=='drop'+p.id?'Confirm drop':'Drop'}</button></span>`:''}</div>`};
   const note=L.status!='season'?'':mine?`<p class='note'>${nw?`Changes count from <b>Week ${nw.week}</b>, which starts ${day(nw.starts_on)}.`:WEEKS.length?'The season is over.':'Changes count from Week 1.'}${locked?` Your Week ${cw.week} lineup is locked.`:''} Empty spots are filled with your best players when a week starts, so your team never sits.</p>`:'';
   return sel+head+edit+note+(can?`<div class='tools'><button data-best>Set my best lineup</button><a class='btn' href='#/l/${LG.id}/players'>Add free agents</a></div>`:'')
-    +`<h3>Starters (${lineup.length} of 6)</h3><div class='game'>${slots(lineup).map(([lab,p])=>row(lab,p,true)).join('')}</div><h3>Bench (${bench.length})</h3><div class='game'>${bench.length?bench.map(p=>row(p.goalie?'G':'BN',p,false)).join(''):`<div class='note'>Nobody on the bench.</div>`}</div>`}
+    +`<h3>Starters (${lineup.length} of 6)</h3><p class='note'>3 forwards, 1 defender, 1 flex (a forward or a defender) and 1 goalie. Players can only start at their own position: F forward, D defender, G goalie.</p><div class='game'>${slots(lineup).map(([lab,p])=>row(lab,p,true)).join('')}</div><h3>Bench (${bench.length})</h3><div class='game'>${bench.length?bench.map(p=>row('BN',p,false)).join(''):`<div class='note'>Nobody on the bench.</div>`}</div>`}
 async function setLineup(ids){const r=await rpc('set_lineup',{p_team:LG.my.id,p_starters:ids});if(r){const w=r.next_week;MSG='Lineup saved'+(w?' for Week '+w+' on.':'.');await loadLeague(LG.id)}}
 function shrinkImg(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const S=160,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d'),k=Math.min(S/im.width,S/im.height),w=im.width*k,h=im.height*k;x.drawImage(im,(S-w)/2,(S-h)/2,w,h);URL.revokeObjectURL(u);let d=c.toDataURL('image/webp',.85);if(!d.startsWith('data:image/webp'))d=c.toDataURL('image/png');ok(d)};im.onerror=no;im.src=u})}
 
@@ -211,6 +216,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
   if('ldel' in d){if(CONF!='del'){CONF='del';return flash('This deletes the league for everyone. Press again to confirm.')}CONF='';if(await rpc('delete_league',{p_league:LG.id},'League deleted.')){LG=null;await loadMine();go('#/leagues')}return}
 });
 document.addEventListener('change',async e=>{const id=e.target.id,d=e.target.dataset;if(!LG)return;
+  if('fill' in d&&e.target.value&&LG.my){setLineup([...(LG.my.lineup||[]),+e.target.value]);return}
   if(id=='muw')go('#/l/'+LG.id+'/matchup/'+e.target.value);if(id=='mut'){MUT=+e.target.value;render()}
   if(id=='tsel')go('#/l/'+LG.id+'/team/'+e.target.value);
   if(id=='trto'){TR={to:+e.target.value,give:TR.give,get:[]};render()}

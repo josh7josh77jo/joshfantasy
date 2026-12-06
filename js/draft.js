@@ -10,7 +10,7 @@ function draftTab(){const L=LG.league,d=LG.draft||{};
   return ctl+(L.draft_type=='auction'?auctionRoom(live,done):snakeRoom(live,done))}
 function availList(act){const taken=LG.owner,up=LG.draft&&LG.draft.phase=='bid'?LG.draft.player:null;const list=filterPool(PL.filter(p=>p.active&&!taken[p.id]&&p.id!=up),DQ,DF,DS).slice(0,120);
   return poolControls('d',DQ,DF,DS)+pbfCredit()+`<div class='scroll dlist'><table class='ptable'>${thead(1)}<tbody>${poolRows(list,act)}</tbody></table></div>`}
-function needs(t){const ids=LG.byTeam[t]||[],P=ids.map(pl).filter(Boolean),g=P.filter(p=>p.goalie).length;return `${P.length}/${LG.league.roster_size} · ${P.length-g} skaters · ${g} goalie${g==1?'':'s'}`}
+function needs(t){const ids=LG.byTeam[t]||[],P=ids.map(pl).filter(Boolean),c=k=>P.filter(p=>p.pos==k).length;return `${P.length}/${LG.league.roster_size} · ${c('F')} F · ${c('D')} D · ${c('G')} G`}
 
 /* ---------- snake ---------- */
 function snakeRoom(live,done){const L=LG.league,d=LG.draft,n=d.ord.length,total=n*L.roster_size,me=LG.my;

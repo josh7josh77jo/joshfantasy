@@ -4,7 +4,7 @@
 //   - last season's fantasy totals, for rankings and auto-picks
 //   - the season's weeks (BHL regular-season weeks, All-Star break skipped)
 //   - every box-score line of the season, scored with the league's scoring rules
-//   - Pro Blockey Focus positional grades (problockeyfocus.com/rankings), twice a day
+//   - Pro Blockey Focus grades and player positions (problockeyfocus.com/rankings), twice a day
 //   - the NAMHL's top 10 point-getters (for the Bid Battle minigame), hourly
 //   - Pick'em: the season's games once their teams are on the schedule, and their results, hourly
 // The database then locks lineups, totals points, finishes weeks, sets playoffs and crowns champions.
@@ -97,8 +97,11 @@ async function pbfRankings() {
     name: String(p.username), uuid: p.uuid || null, pos: String(p.position || ""), rank: (rank[p.position] = (rank[p.position] || 0) + 1),
     grade: r2(p.grade), off: r2(n(p.offensiveGrade)), def: r2(n(p.defensiveGrade)), poss: r2(n(p.possessionGrade)),
   }));
+  // Positions for everyone on the list (graded or not), so the site can tell forwards from defenders.
+  const positions = list.filter((p) => p && p.username && p.position && !p.playoffs)
+    .map((p) => ({ name: String(p.username), uuid: p.uuid || null, pos: String(p.position) }));
   const season = +((/Season (\d+)/.exec(txt) || [])[1] || 0) || null;
-  return { players, season };
+  return { players, positions, season };
 }
 
 // ---------- NAMHL top 10 point-getters (goals + assists, regular season, current NAMHL season) ----------
@@ -246,7 +249,7 @@ async function sync(force: boolean) {
     try {
       const pr = await pbfRankings();
       const rp = await fetch(`${base}/rest/v1/rpc/engine_pbf`, { method: "POST", headers: auth, body: JSON.stringify({ p: pr }) });
-      pbf = rp.ok ? { graded: pr.players.length, matched: await rp.json(), season: pr.season } : "save failed: " + rp.status + " " + (await rp.text()).slice(0, 200);
+      pbf = rp.ok ? { graded: pr.players.length, positions: pr.positions.length, matched: await rp.json(), season: pr.season } : "save failed: " + rp.status + " " + (await rp.text()).slice(0, 200);
     } catch (e) { pbf = "skipped: " + String(e); }
   }
 
