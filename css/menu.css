@@ -267,3 +267,42 @@ abbr[title]{text-decoration:none}
 @media (prefers-reduced-motion:reduce){.deco.onlogo{animation:none!important}}
 .deco-ice.onlogo::after{top:-3px;right:-3px}
 .slt.D{background:#46607a}.slt.F{background:#2f5fb8}
+/* ---------- trades ---------- */
+.tcards{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr))}
+.tcard{background:var(--card,var(--panel));border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:grid;gap:12px}
+.tcard.forme{border-color:rgba(47,216,227,.55);box-shadow:0 0 0 1px rgba(47,216,227,.15),0 10px 30px -18px rgba(47,216,227,.6)}
+.thd{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.tst{font:800 11px/1 var(--disp);letter-spacing:.07em;text-transform:uppercase;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.06);color:var(--mute)}
+.tst.wait{background:rgba(242,183,5,.12);color:#f2c94c}.tst.ok{background:rgba(61,220,151,.13);color:#3ddc97}.tst.no{background:rgba(255,93,108,.1);color:#ff8a96}
+.tcard.forme .tst{background:rgba(47,216,227,.14);color:var(--teal)}
+.tgrid{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:start}
+.tswap{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.05);border:1px solid var(--line);align-self:center}
+.tswap svg{width:18px;height:18px;fill:none;stroke:var(--teal);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.tside{display:grid;gap:6px;min-width:0}
+.tteam{display:flex;align-items:center;gap:10px;margin-bottom:2px}.tteam b{display:block;font-size:15px}.tteam small{color:var(--mute);font-size:12px}
+.tp{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.02)}
+label.tp{cursor:pointer;grid-template-columns:auto auto minmax(0,1fr) auto;transition:border-color .15s,background .15s}
+label.tp:hover{border-color:rgba(255,255,255,.18)}
+label.tp input{accent-color:var(--teal);width:16px!important;min-width:16px!important;max-width:16px;height:16px;margin:0;padding:0;flex:none}
+.tp.on{border-color:rgba(47,216,227,.6);background:rgba(47,216,227,.08)}
+.tp.drop.on{border-color:rgba(255,93,108,.6);background:rgba(255,93,108,.08)}.tp.drop input{accent-color:#ff5d6c}
+.tp .pos{min-width:28px;font-size:12px;padding:2px 6px}
+.tpn{min-width:0}.tpn b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.tpn small{display:flex;align-items:center;gap:4px;color:var(--mute);font-size:12px}.tpn .blg{width:14px;height:14px}
+.tpv{text-align:right}.tpv b{display:block;font-size:14px}.tpv small{color:var(--mute);font-size:11px}
+.tnone{padding:8px 10px;border:1px dashed var(--line);border-radius:10px}
+.tdl{margin:0}
+.tdrop{border:1px solid rgba(255,93,108,.35);background:rgba(255,93,108,.05);border-radius:12px;padding:12px}.tdrop p{margin:0 0 10px;font-size:14px}
+.tdrop .tplist{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.tcompose{background:var(--card,var(--panel));border:1px solid var(--line);border-radius:14px;padding:18px;margin:18px 0}
+.tpick{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 16px}
+.tpk{display:flex;align-items:center;gap:10px;padding:8px 14px 8px 8px;border-radius:12px;text-align:left;border:1px solid var(--line);background:rgba(255,255,255,.03)}
+.tpk b{display:block;font-size:14px}.tpk small{color:var(--mute);font-size:12px;font-weight:400}
+.tpk.on{border-color:rgba(47,216,227,.7);background:rgba(47,216,227,.1);box-shadow:0 0 0 1px rgba(47,216,227,.25)}
+.tpanel{border:1px solid var(--line);border-radius:12px;padding:12px;background:rgba(0,0,0,.15);min-width:0}
+.tph{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}.tph small{color:var(--mute);font-size:12px}
+.tplist{display:grid;gap:6px}
+.tsum{display:flex;align-items:center;justify-content:center;gap:18px;margin:16px 0 12px;padding:14px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--line)}
+.tsv{text-align:center;min-width:110px}.tsv small{display:block;color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.tsv b{display:block;font:900 30px/1.1 var(--disp)}.tsv span{color:var(--mute);font-size:12px}
+@media (max-width:640px){.tgrid{grid-template-columns:1fr}.tgrid .tswap{justify-self:center;transform:rotate(90deg)}}

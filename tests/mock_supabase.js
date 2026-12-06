@@ -31,7 +31,7 @@ const tA=D.teams.filter(t=>t.league_id=='A');let pi=1;
 tA.forEach(t=>{for(let k=0;k<7;k++){D.rosters.push({league_id:'A',player_id:pi,team_id:t.id});pi++}t.lineup=D.rosters.filter(r=>r.team_id==t.id).slice(0,6).map(r=>r.player_id)});
 for(let w=1;w<=3;w++){tA.forEach(t=>D.week_lineups.push({league_id:'A',week:w,team_id:t.id,starters:t.lineup,points:50+w*t.id,final:w<3,detail:t.lineup.map(pid=>({pid,pts:10,games:[{g:'x',pts:10,opp:'BOS',d:day(-10)},{g:'y',pts:4,opp:'TOR',d:day(-9)}]}))}));
   D.matchups.push({league_id:'A',week:w,team_a:tA[0].id,team_b:tA[3].id,kind:'reg',pts_a:50+w,pts_b:40+w,winner:w<3?tA[0].id:null,final:w<3},{league_id:'A',week:w,team_a:tA[1].id,team_b:tA[2].id,kind:'reg',pts_a:30,pts_b:60,winner:w<3?tA[2].id:null,final:w<3})}
-D.trades.push({id:1,league_id:'A',from_team:tA[1].id,to_team:tA[0].id,give:[8],get:[1],status:'pending',created_at:iso(now)});
+D.trades.push({id:1,league_id:'A',from_team:tA[1].id,to_team:tA[0].id,give:[8,9],get:[1],from_drop:[],to_drop:[],status:'pending',created_at:iso(now)},{id:2,league_id:'A',from_team:tA[0].id,to_team:tA[2].id,give:[2],get:[15],from_drop:[],to_drop:[],status:'pending',created_at:iso(now)},{id:3,league_id:'A',from_team:tA[3].id,to_team:tA[0].id,give:[22],get:[3],from_drop:[],to_drop:[],status:'declined',created_at:iso(now-864e5)});
 const tB=D.teams.filter(t=>t.league_id=='B');
 D.draft_state.push({league_id:'B',status:'live',ord:tB.map(t=>t.id),pick_no:3,deadline:iso(now+40000),phase:'pick',nom_idx:0,player:null,bid:0,bidder:null},
  {league_id:'C',status:'waiting',ord:[],pick_no:0,phase:'pick',nom_idx:0,bid:0},

@@ -156,16 +156,47 @@ function sheet(){
   return logoSheet()}
 
 /* ---------- trades ---------- */
-let TR={to:null,give:[],get:[]};
+let TR={to:null,give:[],get:[],drop:[]},TACC={};
+/* one player in a trade: position, name, team, and how good they are */
+function tplayer(p,opt){if(!p)return '';const o=opt||{};
+  return `<${o.key?'label':'div'} class='tp ${o.on?'on':''} ${o.drop?'drop':''}'>${o.key?`<input type='checkbox' data-${o.key}='${p.id}' ${o.on?'checked':''}>`:''}<span class='pos ${p.pos}'>${p.pos}</span><span class='tpn'><b>${esc(p.name)}</b><small>${bhlLogo(p.team)}${esc(p.team||'Unsigned')}</small></span><span class='tpv'><b>${seasonGp(p.id)?f1(seasonPts(p.id)):p.last_gp?f1(lastPpg(p)):'–'}</b><small>${seasonGp(p.id)?'S'+LG.league.season_num+' pts':'last ppg'}</small></span></${o.key?'label':'div'}>`}
+const tval=ids=>ids.reduce((a,id)=>a+lastPpg(pl(id)),0);
+const SWAP=`<svg viewBox='0 0 24 24' aria-hidden='true'><path d='M7 7h13l-4-4M17 17H4l4 4'/></svg>`;
 function tradeTab(){const L=LG.league,me=LG.my;if(L.status!='season')return `<h2>Trades</h2><div class='empty'>Trades open after the draft.</div>`;
   const all=LG.trades||[],pend=all.filter(x=>x.status=='pending'),hist=all.filter(x=>x.status!='pending').slice(0,15);
-  const names=ids=>ids.length?ids.map(id=>esc((pl(id)||{}).name||'?')).join(', '):'nothing';
-  const card=x=>`<div class='game'><div class='row'><span>${tlogo(x.from_team)}${esc(tname(x.from_team))} → ${esc(tname(x.to_team))}</span><small class='note'>${when(x.created_at)}</small></div><p class='note'>${esc(tname(x.from_team))} gives <b>${names(x.give)}</b> and gets <b>${names(x.get)}</b>.</p>${x.status=='pending'?`<div class='tools'>${me&&x.to_team==me.id?`<button class='primary' data-tacc='${x.id}'>Accept</button><button data-tdec='${x.id}'>Decline</button>`:''}${me&&x.from_team==me.id||LG.commish?`<button data-tcan='${x.id}'>Cancel</button>`:''}</div>`:`<span class='pbadge ${x.status=='accepted'?'':'out'}'>${x.status[0].toUpperCase()+x.status.slice(1)}</span>`}</div>`;
+  const list=ids=>(ids||[]).length?ids.map(id=>tplayer(pl(id))).join(''):`<div class='note tnone'>Nothing</div>`;
+  const side=(t,ids,verb)=>`<div class='tside'><div class='tteam'>${tlogo(t)}<div><b>${esc(tname(t))}</b><small>${verb}</small></div></div>${list(ids)}</div>`;
+  const ST={pending:['Waiting for an answer','wait'],accepted:['Accepted','ok'],declined:['Declined','no'],canceled:['Canceled','no']};
+  const card=x=>{const st=ST[x.status]||[x.status,'no'],toMe=me&&x.to_team==me.id,fromMe=me&&x.from_team==me.id;
+    const drops=[...(x.from_drop||[]).map(id=>[x.from_team,id]),...(x.to_drop||[]).map(id=>[x.to_team,id])];
+    let act='';
+    if(x.status=='pending'&&toMe){const n=(LG.byTeam[me.id]||[]).length-(x.get||[]).length+(x.give||[]).length,over=n-L.roster_size,pick=TACC[x.id]||[];
+      const dl=over>0?`<div class='tdrop'><p><b>This puts you at ${n} players (limit ${L.roster_size}).</b> Pick ${over} to drop when you accept.</p><div class='tplist'>${(LG.byTeam[me.id]||[]).filter(id=>!(x.get||[]).includes(id)).map(pl).filter(Boolean).map(p=>tplayer(p,{key:'tad',on:pick.includes(p.id),drop:true})).join('').replace(/data-tad='/g,`data-tadt='${x.id}' data-tad='`)}</div></div>`:'';
+      act=dl+`<div class='tools'><button class='primary' data-tacc='${x.id}' ${over>0&&pick.length!=over?'disabled':''}>${over>0?`Accept and drop ${over}`:'Accept trade'}</button><button data-tdec='${x.id}'>Decline</button></div>`}
+    else if(x.status=='pending'&&(fromMe||LG.commish))act=`<div class='tools'><button data-tcan='${x.id}'>${fromMe?'Cancel offer':'Cancel offer (commissioner)'}</button></div>`;
+    return `<div class='tcard ${x.status} ${toMe&&x.status=='pending'?'forme':''}'><div class='thd'><span class='tst ${st[1]}'>${toMe&&x.status=='pending'?'Offer for you':st[0]}</span><small class='note'>${when(x.created_at)}</small></div>
+      <div class='tgrid'>${side(x.from_team,x.give,'sends')}<span class='tswap'>${SWAP}</span>${side(x.to_team,x.get,'sends')}</div>
+      ${drops.length?`<p class='note tdl'>Dropped to make room: ${drops.map(([t,id])=>`${esc((pl(id)||{}).name||'?')} (${esc(tname(t))})`).join(', ')}</p>`:''}${act}</div>`};
   let compose='';
-  if(me){const others=LG.teams.filter(t=>t.id!=me.id&&!t.is_bot);if(TR.to==null||!LG.T[TR.to]||TR.to==me.id)TR.to=others[0]&&others[0].id;
-    const box=(ids,key,arr)=>ids.map(pl).filter(Boolean).map(p=>`<label class='tr-row ${arr.includes(p.id)?'on':''}'><input type='checkbox' data-${key}='${p.id}' ${arr.includes(p.id)?'checked':''}>${pchip(p)}</label>`).join('')||`<div class='note'>No players.</div>`;
-    compose=TR.to==null?'':`<h3>Make an offer</h3><div class='tools'><select id='trto' aria-label='Trade with'>${others.map(t=>`<option value='${t.id}' ${t.id==TR.to?'selected':''}>${esc(t.name)}</option>`).join('')}</select></div><div class='trade2'><div><h3 style='margin-top:0'>You give</h3>${box(LG.byTeam[me.id]||[],'tg',TR.give)}</div><div><h3 style='margin-top:0'>You get</h3>${box(LG.byTeam[TR.to]||[],'tr',TR.get)}</div></div><div class='tools'><button class='primary' data-tsend ${TR.give.length+TR.get.length?'':'disabled'}>Send offer</button></div>`}
-  return `<h2>Trades</h2><p class='note'>Offers go to the other team to accept or decline. Accepted trades happen right away.</p>`+(pend.length?`<h3>Open offers</h3><div class='board'>${pend.map(card).join('')}</div>`:'')+compose+(hist.length?`<h3>History</h3><div class='board'>${hist.map(card).join('')}</div>`:'')}
+  if(me){const others=LG.teams.filter(t=>t.id!=me.id&&!t.is_bot);if(TR.to==null||!LG.T[TR.to]||TR.to==me.id||LG.T[TR.to].is_bot)TR.to=others[0]&&others[0].id;
+    const mine=LG.byTeam[me.id]||[],theirs=TR.to!=null?LG.byTeam[TR.to]||[]:[];
+    TR.give=TR.give.filter(id=>mine.includes(id));TR.get=TR.get.filter(id=>theirs.includes(id));TR.drop=TR.drop.filter(id=>mine.includes(id)&&!TR.give.includes(id));
+    const sorted=ids=>ids.map(pl).filter(Boolean).sort((a,b)=>value(b.id)-value(a.id));
+    const n=mine.length-TR.give.length+TR.get.length,over=n-L.roster_size;if(over<=0)TR.drop=[];
+    const pick=`<div class='tpick'>${others.map(t=>`<button class='tpk ${t.id==TR.to?'on':''}' data-tto='${t.id}'>${tlogo(t.id)}<span><b>${esc(t.name)}</b><small>${esc(owner(t))}</small></span></button>`).join('')}</div>`;
+    const panel=(title,ids,key,arr)=>`<div class='tpanel'><div class='tph'><b>${title}</b><small>${arr.length?plural(arr.length,'player')+' picked':'Tap players to add them'}</small></div><div class='tplist'>${sorted(ids).map(p=>tplayer(p,{key,on:arr.includes(p.id)})).join('')||`<div class='note'>No players.</div>`}</div></div>`;
+    const any=TR.give.length+TR.get.length,ready=any&&(over<=0||TR.drop.length==over);
+    const sum=`<div class='tsum'><div class='tsv'><small>You give</small><b>${TR.give.length}</b><span>${f1(tval(TR.give))} last ppg</span></div><span class='tswap'>${SWAP}</span><div class='tsv'><small>You get</small><b>${TR.get.length}</b><span>${f1(tval(TR.get))} last ppg</span></div></div>`
+      +(over>0?`<div class='tdrop'><p><b>You'd have ${n} players (limit ${L.roster_size}).</b> Pick ${over} to drop if the trade goes through.</p><div class='tplist'>${sorted(mine.filter(id=>!TR.give.includes(id))).map(p=>tplayer(p,{key:'tdr',on:TR.drop.includes(p.id),drop:true})).join('')}</div></div>`:'')
+      +`<div class='tools'><button class='primary' data-tsend ${ready?'':'disabled'}>Send offer${TR.to!=null?' to '+esc(tname(TR.to)):''}</button>${any?`<button data-tclear>Clear</button>`:''}</div>`;
+    compose=!others.length?`<div class='empty'>There's nobody to trade with yet. NPC teams don't trade.</div>`
+      :`<div class='tcompose'><h3 style='margin-top:0'>Make an offer</h3><p class='note'>Pick a team, then choose who you give and who you get. Up to 5 players each way.</p>${pick}<div class='trade2'>${panel('You give',mine,'tg',TR.give)}${panel('You get from '+esc(tname(TR.to)),theirs,'tr',TR.get)}</div>${sum}</div>`}
+  const forMe=pend.filter(x=>me&&x.to_team==me.id),other=pend.filter(x=>!(me&&x.to_team==me.id));
+  return `<div class='shead'><div><h2>Trades</h2><p class='note'>Offers go to the other team to accept or decline. Accepted trades happen right away.</p></div></div>`
+    +(forMe.length?`<h3>Offers for you</h3><div class='tcards'>${forMe.map(card).join('')}</div>`:'')
+    +compose
+    +(other.length?`<h3>Open offers</h3><div class='tcards'>${other.map(card).join('')}</div>`:'')
+    +(hist.length?`<h3>History</h3><div class='tcards'>${hist.map(card).join('')}</div>`:'')}
 
 /* ---------- league settings ---------- */
 function settingsTab(){const L=LG.league,set=L.status=='setup',c=LG.commish,range=(a,b)=>Array.from({length:b-a+1},(_,i)=>[a+i,a+i]);
@@ -206,10 +237,12 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
   if('tname' in d){if(await rpc('rename_team',{p_team:LG.my.id,p_name:$('#tname').value},'Team name saved.'))loadLeague(LG.id);return}
   if('lpick' in d){LOGOTEAM=LG.my.id;if(!window.LLIST||!window.LLIST.length)await loadLogos();return render()}
   if('dellogo' in d){if(await rpc('set_team_logo',{p_team:LG.my.id,p_logo:''},'Logo removed.'))loadLeague(LG.id);return}
-  if('tsend' in d){if(await rpc('propose_trade',{p_from:LG.my.id,p_to:TR.to,p_give:TR.give,p_get:TR.get},'Offer sent.')){TR.give=[];TR.get=[];loadLeague(LG.id)}return}
-  if(d.tacc){if(await rpc('respond_trade',{p_trade:+d.tacc,p_action:'accept'},'Trade accepted.'))loadLeague(LG.id);return}
-  if(d.tdec){if(await rpc('respond_trade',{p_trade:+d.tdec,p_action:'decline'},'Trade declined.'))loadLeague(LG.id);return}
-  if(d.tcan){if(await rpc('respond_trade',{p_trade:+d.tcan,p_action:'cancel'},'Offer canceled.'))loadLeague(LG.id);return}
+  if('tsend' in d){if(await rpc('propose_trade',{p_from:LG.my.id,p_to:TR.to,p_give:TR.give,p_get:TR.get,p_drop:TR.drop},'Offer sent to '+tname(TR.to)+'.')){TR.give=[];TR.get=[];TR.drop=[];loadLeague(LG.id)}return}
+  if(d.tto){TR={to:+d.tto,give:TR.give,get:[],drop:TR.drop};render();return}
+  if('tclear' in d){TR={to:TR.to,give:[],get:[],drop:[]};render();return}
+  if(d.tacc){if(await rpc('respond_trade',{p_trade:+d.tacc,p_action:'accept',p_drop:TACC[d.tacc]||[]},'Trade accepted. The players are on their new teams.')){delete TACC[d.tacc];loadLeague(LG.id)}return}
+  if(d.tdec){if(await rpc('respond_trade',{p_trade:+d.tdec,p_action:'decline',p_drop:[]},'Trade declined.'))loadLeague(LG.id);return}
+  if(d.tcan){if(await rpc('respond_trade',{p_trade:+d.tcan,p_action:'cancel',p_drop:[]},'Offer canceled.'))loadLeague(LG.id);return}
   if('lsave' in d){saveSettings();return}
   if('newcode' in d){if(await rpc('update_league',{p_league:LG.id,p:{new_code:true}},'New invite code made. The old one no longer works.'))loadLeague(LG.id);return}
   if('leave' in d){if(CONF!='leave'){CONF='leave';return flash('Press again to leave.')}CONF='';if(await rpc('leave_league',{p_league:LG.id},'You left the league.')){await loadMine();go('#/leagues')}return}
@@ -219,8 +252,9 @@ document.addEventListener('change',async e=>{const id=e.target.id,d=e.target.dat
   if('fill' in d&&e.target.value&&LG.my){setLineup([...(LG.my.lineup||[]),+e.target.value]);return}
   if(id=='muw')go('#/l/'+LG.id+'/matchup/'+e.target.value);if(id=='mut'){MUT=+e.target.value;render()}
   if(id=='tsel')go('#/l/'+LG.id+'/team/'+e.target.value);
-  if(id=='trto'){TR={to:+e.target.value,give:TR.give,get:[]};render()}
   if(d.tg){const v=+d.tg;TR.give=e.target.checked?[...TR.give,v]:TR.give.filter(x=>x!=v);render()}
   if(d.tr){const v=+d.tr;TR.get=e.target.checked?[...TR.get,v]:TR.get.filter(x=>x!=v);render()}
+  if(d.tdr){const v=+d.tdr;TR.drop=e.target.checked?[...TR.drop,v]:TR.drop.filter(x=>x!=v);render()}
+  if(d.tad){const k=d.tadt,v=+d.tad,a=TACC[k]||[];TACC[k]=e.target.checked?[...a,v]:a.filter(x=>x!=v);render()}
   if(id=='tlogo'&&e.target.files[0]){try{const u=await shrinkImg(e.target.files[0]);if(await rpc('set_team_logo',{p_team:LG.my.id,p_logo:u},'Logo saved.'))loadLeague(LG.id)}catch(x){flash('Couldn’t read that image. Try a PNG or JPG.')}}});
 document.addEventListener('keydown',e=>{if(e.key=='Escape'&&ADDP!=null){ADDP=null;render()}});
